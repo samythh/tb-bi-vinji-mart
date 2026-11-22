@@ -34,9 +34,10 @@ def main():
     t0 = time.time()
 
     print('[1/4] Extract')
-    raw_p = extract.penjualan()
+    raw_p, diganti = extract.penjualan()
     snap = extract.barang()
-    print(f'      penjualan: {len(raw_p):,} baris ({(raw_p.sumber_data == "asli").sum():,} asli); barang: '
+    print(f'      penjualan: {len(raw_p):,} baris ({(raw_p.sumber_data == "asli").sum():,} asli; '
+          f'{diganti:,} nota sintetis diganti data asli); barang: '
           + ', '.join(f'{len(b):,} baris (snapshot {t:%d-%m-%Y})' for t, b in snap))
 
     print('[2/4] Transform')

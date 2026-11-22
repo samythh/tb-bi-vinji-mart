@@ -4,26 +4,58 @@ Tugas besar mata kuliah Business Intelligence, Kelompok 8 kelas B, Departemen Si
 
 **Judul proyek:** Implementasi Business Intelligence melalui Dashboard untuk Visualisasi dan Analisis Penjualan, Produk, dan Persediaan pada Vinji Mart.
 
-Objeknya Vinji Mart, minimarket di Padang Timur yang memakai aplikasi kasir web DiaTa Kasir. Rancangannya ETL Python/Pandas → CSV staging → PostgreSQL → dashboard Power BI.
+Objeknya Vinji Mart, minimarket di Padang Timur yang memakai aplikasi kasir web DiaTa Kasir. Pipeline-nya: ETL Python/Pandas → CSV staging → data mart PostgreSQL (star schema) → dashboard Power BI.
 
 ## Isi repo
 
-| Folder | Isi |
+| Folder / berkas | Isi |
 |---|---|
-| `docs/` | Milestone 1 (Justification & Planning) dan Milestone 2 (Business Analysis), docx + pdf, diserahkan 19 November 2026 |
-| `data/` | Data yang dipakai dokumen (lihat di bawah) |
-| `scripts/` | Skrip yang menghitung angka dan membangun dokumen |
-| `templates/` | Cover dan daftar isi yang dipakai sebagai kerangka dokumen |
-| `gambar/` | Arsitektur BI, alur as-is/to-be, dan rancangan star schema |
+| `data/raw/` | Ekspor DiaTa Kasir: penjualan Oktober 2026 dan data barang 16 November 2026 |
+| `data/sintetis/` | Penjualan sintetis Januari 2025–September 2026 dan laporan validasinya |
+| `data/staging/` | Hasil transform: 3 dimensi, 2 fakta, dan log penolakan (siap dimuat) |
+| `etl/` | Generator data sintetis, ETL (extract, transform, kategori, load), dan pengujian |
+| `sql/` | DDL data mart, view pendukung dashboard, dan query pengujian |
+| `docs/` | Dokumen Milestone 1–3 (docx + pdf) dan hasil pengujian |
+| `scripts/` | Pembangun dokumen milestone dan gambar |
+| `gambar/` | Diagram arsitektur, star schema, ETL design, dan grafik |
+| `templates/` | Cover dan daftar isi kerangka dokumen |
+| `docker-compose.yml` | PostgreSQL 16 untuk data mart (port 5433) |
+| `requirements.txt` | Pustaka Python |
+| `arsip/` | Riwayat pengerjaan (lihat di bawah) |
 
-## Data
+## Menjalankan ETL
 
-- `penjualan_vinjimart_okt2026.csv` — laporan penjualan harian DiaTa Kasir 1–31 Oktober 2026: 1.507 nota, total Rp 25.117.600, modal Rp 21.483.265, laba kotor Rp 3.634.335. Kolom: `no, tanggal, nota, kasir, modal, total, pendapatan`. Tanggal diambil dari enam digit awal nomor nota (yymmdd). Laporan ini tidak memuat item per nota, jam, atau metode bayar.
-- `master_barang_vinjimart_2026-11-16.csv` — ekspor master barang 16 November 2026: 2.421 barang, termasuk harga beli/jual dan stok.
+Kebutuhan: Python 3.11+ dan Docker Desktop.
 
-Kolom `kasir` sudah dianonimkan: dua akun kasir ditulis `Kasir` dan akun admin ditulis `Admin`. Sesuai dokumen, nama kasir tidak disimpan.
+```bash
+pip install -r requirements.txt
+docker compose up -d                 # PostgreSQL di localhost:5433 (db vinjimart, user bi)
+python etl/generate_sintetis.py      # opsional: membangkitkan ulang data sintetis (hasil selalu sama, seed 2026)
+python etl/run_etl.py                # extract -> transform -> data/staging -> load ke skema mart
+python etl/uji_data.py               # 24 pengujian: hasil query vs data sumber -> docs/hasil_pengujian.csv
+```
 
-Data Januari 2025–September 2026 untuk analisis MoM/YoY belum ada di repo. Rencananya data itu dibangkitkan secara sintetis mengikuti pola Oktober 2026 (dengan izin dosen) di Milestone 3, lalu ditandai lewat kolom `sumber_data` (`asli` / `sintetis`).
+Koneksi bisa diubah lewat variabel lingkungan `VINJI_DB_HOST`, `VINJI_DB_PORT`, `VINJI_DB_NAME`, `VINJI_DB_USER`, `VINJI_DB_PASSWORD`. Kata sandi bawaan hanya untuk basis data lokal.
+
+Pembaruan bulanan: simpan ekspor baru di `data/raw/` (`penjualan_vinjimart_<bulan>.csv`, `master_barang_vinjimart_<yyyy-mm-dd>.csv`), lalu jalankan `run_etl.py` dan `uji_data.py`. Data sintetis pada bulan yang sudah memiliki ekspor asli otomatis diganti, dan setiap ekspor data barang menjadi satu snapshot persediaan.
+
+## Data mart
+
+- `fact_penjualan_nota` — grain satu nota (25.935 nota: 1.507 asli Oktober 2026, 24.428 sintetis).
+- `fact_persediaan_snapshot` — grain satu barang per tanggal ekspor (2.421 barang, snapshot 16 November 2026).
+- `dim_tanggal` (2025–2026), `dim_kasir` (Kasir/Admin), `dim_barang` (SCD Type 1).
+- View: `v_penjualan_harian`, `v_penjualan_bulanan` (MoM, YoY), `v_kpi_persediaan`.
+
+Kategori barang dari DiaTa hanya terisi 18% dan banyak yang tidak sesuai, jadi ETL menetapkan ulang kategori dengan aturan kata kunci (`etl/kategori_aturan.csv`) dan koreksi manual (`etl/kategori_manual.csv`): 93,8% barang (98,2% omzet) terkategori, ketepatan 94% pada dua sampel uji 100 barang.
+
+## Data sumber
+
+- `penjualan_vinjimart_okt2026.csv` — laporan penjualan harian DiaTa Kasir 1–31 Oktober 2026: 1.507 nota, total Rp 25.117.600, modal Rp 21.483.265, laba kotor Rp 3.634.335. Laporan aslinya berupa cetakan PDF tanpa lapisan teks yang diekstrak sekali menjadi CSV dan dicocokkan dengan baris TOTAL. Tidak memuat item per nota, jam, atau metode bayar.
+- `master_barang_vinjimart_2026-11-16.csv` — ekspor data barang 16 November 2026: 2.421 barang, termasuk harga beli/jual dan stok.
+
+Kolom `kasir` sudah dianonimkan: dua akun kasir ditulis `Kasir` dan akun admin ditulis `Admin`.
+
+Data sintetis dibangkitkan dengan izin dosen mengikuti pola Oktober 2026 (lihat `data/sintetis/laporan_validasi.txt` dan Milestone 3 bagian 4.4.3.3). Data ini hanya untuk menunjukkan kemampuan analisis tren, bukan kondisi toko yang sebenarnya.
 
 ## Arsip
 
@@ -52,15 +84,15 @@ Catatan untuk versi publik:
 
 ## Membangun ulang dokumen
 
-Kebutuhan: Python 3 dengan `pandas`, `python-docx`, `matplotlib`. Untuk pdf dan pembaruan daftar isi perlu Microsoft Word di Windows.
+Untuk pdf dan pembaruan daftar isi perlu Microsoft Word di Windows. Milestone 3 membaca `data/staging`, jadi jalankan `etl/run_etl.py` lebih dulu.
 
 ```bash
 bash scripts/build.sh      # hasil di out/
 ```
 
-- `metrics.py` menghitung semua angka (omzet, margin, dead stock, cost-benefit, ROI) dari `data/`.
-- `m1.py`, `m2.py` menyusun isi Milestone 1 dan 2 di atas template.
-- `figs.py` menggambar diagram.
+- `metrics.py` menghitung angka baseline (omzet, margin, dead stock, cost-benefit, ROI) dari `data/raw/`.
+- `m1.py`, `m2.py`, `m3.py` menyusun isi Milestone 1–3 di atas template.
+- `figs.py`, `figs_m3.py` menggambar diagram dan grafik.
 - `finish.ps1` memperbarui daftar isi dan jumlah halaman lalu mengekspor pdf.
 
 ## Kelompok 8

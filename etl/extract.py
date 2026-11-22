@@ -11,14 +11,26 @@ import config as C
 
 
 def penjualan():
-    asli = pd.read_csv(C.FILE_PENJUALAN_ASLI, encoding='utf-8-sig', dtype=str, keep_default_na=False)
+    """Semua ekspor penjualan asli ditambah data sintetis.
+
+    Data sintetis pada bulan yang sudah memiliki data asli dibuang, sehingga ekspor asli
+    otomatis menggantikan data sintetis begitu tersedia. Mengembalikan (data, jumlah nota
+    sintetis yang diganti)."""
+    files = sorted(C.RAW.glob(C.POLA_PENJUALAN))
+    if not files:
+        raise FileNotFoundError(f'Tidak ada file {C.POLA_PENJUALAN} di {C.RAW}')
+    asli = pd.concat([pd.read_csv(f, encoding='utf-8-sig', dtype=str, keep_default_na=False) for f in files], ignore_index=True)
     asli['sumber_data'] = 'asli'
-    frames = [asli]
+    frames, diganti = [asli], 0
     if C.FILE_PENJUALAN_SINTETIS.exists():
         sin = pd.read_csv(C.FILE_PENJUALAN_SINTETIS, encoding='utf-8-sig', dtype=str, keep_default_na=False)
+        bulan_asli = set(asli.tanggal.str[:7])
+        ganti = sin.tanggal.str[:7].isin(bulan_asli)
+        diganti = int(ganti.sum())
+        sin = sin[~ganti].copy()
         sin['sumber_data'] = 'sintetis'
         frames.append(sin)
-    return pd.concat(frames, ignore_index=True)
+    return pd.concat(frames, ignore_index=True), diganti
 
 
 def barang():

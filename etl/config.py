@@ -9,7 +9,8 @@ STAGING = ROOT / 'data' / 'staging'
 SQL = ROOT / 'sql'
 
 # ---- sumber data asli (ekspor DiaTa Kasir)
-FILE_PENJUALAN_ASLI = RAW / 'penjualan_vinjimart_okt2026.csv'
+FILE_PENJUALAN_ASLI = RAW / 'penjualan_vinjimart_okt2026.csv'   # acuan pola data sintetis dan baseline
+POLA_PENJUALAN = 'penjualan_vinjimart_*.csv'                    # semua ekspor penjualan asli
 FILE_BARANG = RAW / 'master_barang_vinjimart_2026-11-16.csv'   # ekspor terbaru (dipakai generator dan baseline)
 POLA_BARANG = 'master_barang_vinjimart_*.csv'                  # setiap file = satu snapshot; tanggal dari nama file
 FILE_PENJUALAN_SINTETIS = SINTETIS / 'penjualan_sintetis_2025-01_2026-09.csv'

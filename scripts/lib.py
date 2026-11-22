@@ -213,6 +213,16 @@ class Builder:
         return tbl
 
 
+def baris_utuh(doc):
+    """Mencegah baris tabel terpotong ke halaman berikutnya (cantSplit pada semua baris)."""
+    for tr in doc.element.body.iter(qn('w:tr')):
+        trpr = tr.find(qn('w:trPr'))
+        if trpr is None:
+            trpr = OxmlElement('w:trPr'); tr.insert(0, trpr)
+        if trpr.find(qn('w:cantSplit')) is None:
+            trpr.insert(0, OxmlElement('w:cantSplit'))
+
+
 def finalize(doc):
     body = doc.element.body
     sect = body.find(qn('w:sectPr'))

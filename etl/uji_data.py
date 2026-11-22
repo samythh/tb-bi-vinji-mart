@@ -21,6 +21,9 @@ from metrics import M  # noqa: E402  (baseline Milestone 2 dari data mentah)
 def harapan():
     t, b = M['t'], M['b']
     s = pd.read_csv(C.FILE_PENJUALAN_SINTETIS, encoding='utf-8-sig', parse_dates=['tanggal'])
+    # bulan yang sudah memiliki ekspor asli tidak memakai data sintetis
+    bulan_asli = set(pd.concat([pd.read_csv(f, encoding='utf-8-sig', usecols=['tanggal']) for f in C.RAW.glob(C.POLA_PENJUALAN)]).tanggal.str[:7])
+    s = s[~s.tanggal.dt.strftime('%Y-%m').isin(bulan_asli)]
     sep = s[s.tanggal.dt.strftime('%Y-%m') == '2026-09'].total.sum()
     return {
         'T01': M['nota'], 'T02': M['omzet'], 'T03': M['modal'], 'T04': M['laba'],
