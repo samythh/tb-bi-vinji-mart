@@ -170,7 +170,7 @@ B.table(['No', 'Project Planning Area', 'Kondisi / Perencanaan Proyek', 'Output 
     ['6', 'Business Questions / Information Requirements', '(1) Berapa omzet, laba kotor, margin, dan AOV per hari dan per bulan? (2) Hari apa paling ramai? (3) Barang dan kategori apa yang paling laku dan menyumbang omzet terbesar? (4) Barang apa yang tidak laku dan berapa modalnya? (5) Barang laris apa yang stoknya kritis? (6) Barang apa yang harganya tidak wajar? (7) Bagaimana tren penjualan antarbulan?', 'Daftar pertanyaan bisnis.'],
     ['7', 'Condition of Source Files and Databases', f'Laporan penjualan: cetakan PDF {num(M["nota"])} nota, 7 kolom; kolom tanggal kosong sehingga tanggal diturunkan dari nomor nota. Data barang: tabel HTML berekstensi .xls, {num(M["brg"])} barang, 14 kolom; {pct(M["kat_kosong_pct"])} kategori kosong dan stok gudang negatif.', 'Laporan kondisi data sumber.'],
     ['8', 'Stakeholder and Information Users', 'Pemilik (pengambil keputusan; omzet, laba, harga, dan persediaan; prioritas tinggi). Admin/PIC data (kualitas data dan ekspor laporan; tinggi). Kasir (stok kritis dan barang laris; sedang).', 'Daftar pengguna dashboard.'],
-    ['9', 'Technology and Tools Planning', 'Python 3 (Pandas, SQLAlchemy), PostgreSQL, Power BI Desktop, draw.io, Microsoft Word.', 'Susunan tools.'],
+    ['9', 'Technology and Tools Planning', 'Python 3 (Pandas, psycopg2), PostgreSQL, Power BI Desktop, draw.io, Microsoft Word.', 'Susunan tools.'],
     ['10', 'Project Timeline / Milestone Planning', 'Pengerjaan dibagi menjadi empat milestone (Tabel 11).', 'Jadwal proyek.'],
 ], [500, 1600, 4506, 1700])
 B.cap('Tabel 10. Pengguna Dashboard, Keamanan, dan Hak Akses')

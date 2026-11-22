@@ -34,7 +34,20 @@ brg = dbar.merge(fps, on='id_barang')
 cak_brg = (dbar.kategori_sumber != 'belum').mean() * 100
 cak_omzet = brg.loc[brg.kategori_sumber != 'belum', 'omzet_kumulatif'].sum() / brg.omzet_kumulatif.sum() * 100
 asal_ada = dbar.kategori_asal.notna()
-asal_beda = (asal_ada & (dbar.kategori_asal.str.upper() != dbar.kategori.str.upper())).sum()
+# kategori DiaTa dipadankan dengan kategori baku yang setara (nama berbeda, isi sama), lalu dihitung
+# barang yang kategori lamanya tidak setara dengan kategori hasil aturan; Belum Dikategorikan tidak dinilai
+_PANGAN = {'Makanan Ringan', 'Mi Instan', 'Roti & Kue', 'Sembako & Bahan Dapur', 'Es Krim & Makanan Beku',
+           'Permen, Cokelat & Jeli', 'Susu & Olahan Susu'}
+SETARA = {'ALAT TULIS KANTOR': {'Alat Tulis & Kantor'}, 'MINUMAN': {'Minuman', 'Susu & Olahan Susu'},
+          'MAKANAN': _PANGAN, 'PANGAN': _PANGAN, 'SEMBAKO & BAHAN DAPUR': {'Sembako & Bahan Dapur', 'Mi Instan'},
+          'ROTI': {'Roti & Kue'}, 'PERAWATAN BADAN': {'Perawatan Diri'}, 'KESEHATAN & OBAT': {'Kesehatan & Obat'},
+          'PERLENGKAPAN RUMAH TANGGA': {'Kebersihan & Rumah Tangga'}, 'ROKOK': {'Rokok'},
+          'ES KRIM': {'Es Krim & Makanan Beku'}, 'PERMEN & COKELAT': {'Permen, Cokelat & Jeli'},
+          'KEBUTUHAN BAYI': {'Kebutuhan Bayi'}}
+_asal = dbar[asal_ada & (dbar.kategori != 'Belum Dikategorikan')]
+_tak_dikenal = set(_asal.kategori_asal.str.upper()) - set(SETARA)
+assert not _tak_dikenal, f'kategori DiaTa belum dipadankan: {_tak_dikenal}'
+asal_beda = sum(k not in SETARA[a.upper()] for a, k in zip(_asal.kategori_asal, _asal.kategori))
 kat = brg.groupby('kategori').agg(n=('id_barang', 'size'), omzet=('omzet_kumulatif', 'sum')).sort_values('omzet', ascending=False)
 kat['pct'] = kat.omzet / kat.omzet.sum() * 100
 KETEPATAN = 94   # hasil pemeriksaan manual dua sampel acak 100 barang (masing-masing 94 benar)
@@ -153,7 +166,7 @@ B.table(['Dimensi', 'Atribut Utama', 'Sumber', 'Baris', 'Perlakuan Perubahan'], 
     ['Dim_Barang', 'id_barang, kode_barang, nama_barang, kategori, kategori_sumber, kategori_asal, satuan, tgl_terdaftar', 'Ekspor data barang', num(len(dbar)),
      'SCD Type 1: atribut diambil dari ekspor terbaru; harga dan stok disimpan di fakta snapshot sehingga riwayatnya tetap ada'],
 ], [1300, 3000, 1600, 700, 1706], sz=18)
-B.p(f'Kategori bawaan DiaTa Kasir hanya terisi pada {num(asal_ada.sum())} barang ({pct(asal_ada.mean() * 100)}), dan {num(asal_beda)} di antaranya tidak sesuai dengan nama barangnya, misalnya mi instan yang tercatat sebagai alat tulis. '
+B.p(f'Kategori bawaan DiaTa Kasir hanya terisi pada {num(asal_ada.sum())} barang ({pct(asal_ada.mean() * 100)}), dan {num(asal_beda)} di antaranya tidak sesuai dengan jenis barangnya, misalnya es krim Aice yang tercatat sebagai Roti, pena dan penghapus sebagai Rokok, serta parfum sebagai Minuman. '
     f'Karena itu kategori baru ditetapkan ulang untuk seluruh barang dengan aturan kata kunci (lihat 4.4.3.2). Daftar kategori baku beserta jumlah barang dan porsi omzet kumulatifnya ditunjukkan pada Tabel 4.9.')
 B.cap('Tabel 4.9 Kategori Baku Dim_Barang')
 B.table(['Kategori', 'Jumlah Barang', 'Porsi Omzet Kumulatif'],
