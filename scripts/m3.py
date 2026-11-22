@@ -257,9 +257,9 @@ B.fig(FIG + '/m3_omzet_bulanan.png', 'Gambar 4.5 Omzet Bulanan Data Sintetis dan
 B.p('Data sintetis hanya dipakai untuk menunjukkan kemampuan analisis tren MoM dan YoY. Kesimpulan bisnis tentang tren tetap memerlukan ekspor laporan bulan sebelumnya dari DiaTa Kasir.')
 
 B.h(4, '4.4.3.4 Jadwal dan Mekanisme Pembaruan')
-B.p('Data mart diperbarui setiap bulan dengan langkah berikut.')
+B.p('Sesuai prosedur pada Milestone 1 dan 2 (ekspor ±15 menit per minggu), data mart diperbarui setiap minggu dengan langkah berikut.')
 B.ol([
-    'Admin mengekspor laporan penjualan bulan sebelumnya dan data barang terbaru dari DiaTa Kasir, lalu menyimpannya di folder data/raw dengan bulan atau tanggal ekspor pada nama berkas.',
+    'Admin mengekspor laporan penjualan minggu sebelumnya dan data barang terbaru dari DiaTa Kasir, lalu menyimpannya di folder data/raw dengan periode atau tanggal ekspor pada nama berkas.',
     'Tim menjalankan python etl/run_etl.py. Semua ekspor penjualan dibaca, dan data sintetis pada bulan yang sudah memiliki ekspor asli otomatis diganti oleh data asli. Ekspor data barang yang baru menambah satu snapshot persediaan, sedangkan atribut barang diperbarui dari ekspor terbaru.',
     'Tim menjalankan python etl/uji_data.py dan memeriksa log_penolakan.csv. Data mart dipakai hanya bila semua pengujian sesuai.',
     'Pemilik menekan Refresh di Power BI Desktop untuk memuat data terbaru.',

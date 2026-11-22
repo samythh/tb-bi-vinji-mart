@@ -37,7 +37,7 @@ python etl/uji_data.py               # 24 pengujian: hasil query vs data sumber 
 
 Koneksi bisa diubah lewat variabel lingkungan `VINJI_DB_HOST`, `VINJI_DB_PORT`, `VINJI_DB_NAME`, `VINJI_DB_USER`, `VINJI_DB_PASSWORD`. Kata sandi bawaan hanya untuk basis data lokal.
 
-Pembaruan bulanan: simpan ekspor baru di `data/raw/` (`penjualan_vinjimart_<bulan>.csv`, `master_barang_vinjimart_<yyyy-mm-dd>.csv`), lalu jalankan `run_etl.py` dan `uji_data.py`. Data sintetis pada bulan yang sudah memiliki ekspor asli otomatis diganti, dan setiap ekspor data barang menjadi satu snapshot persediaan.
+Pembaruan mingguan: simpan ekspor baru di `data/raw/` (`penjualan_vinjimart_<bulan>.csv`, `master_barang_vinjimart_<yyyy-mm-dd>.csv`), lalu jalankan `run_etl.py` dan `uji_data.py`. Data sintetis pada bulan yang sudah memiliki ekspor asli otomatis diganti, dan setiap ekspor data barang menjadi satu snapshot persediaan.
 
 ## Data mart
 
