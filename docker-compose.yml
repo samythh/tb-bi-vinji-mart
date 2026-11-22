@@ -1,0 +1,22 @@
+# Data mart PostgreSQL untuk Vinji Mart (hanya untuk pengembangan lokal).
+# Jalankan: docker compose up -d
+# Port 5433 dipakai agar tidak bentrok dengan PostgreSQL lain di 5432.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: vinjimart_db
+    environment:
+      POSTGRES_DB: vinjimart
+      POSTGRES_USER: bi
+      POSTGRES_PASSWORD: bi_vinjimart
+    ports:
+      - "5433:5432"
+    volumes:
+      - vinjimart_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bi -d vinjimart"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  vinjimart_data:

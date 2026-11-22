@@ -1,7 +1,7 @@
 import os
 import pandas as pd
 
-D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data') + os.sep
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'raw') + os.sep
 t = pd.read_csv(D + 'penjualan_vinjimart_okt2026.csv', encoding='utf-8-sig', parse_dates=['tanggal'], dtype={'nota': str})
 b = pd.read_csv(D + 'master_barang_vinjimart_2026-11-16.csv', encoding='utf-8-sig', dtype={'kode': str, 'kategori': str, 'satuan': str}, keep_default_na=False, parse_dates=['tgl_masuk'])
 for c in ['harga_beli', 'harga_jual', 'stok_awal', 'stok_terjual', 'stok_sisa', 'stok_gudang']:

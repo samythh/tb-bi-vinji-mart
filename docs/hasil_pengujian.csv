@@ -1,0 +1,25 @@
+﻿kode,pengujian,hasil_query,nilai_sumber,status
+T01,Jumlah nota asli Oktober 2026,1507.0,1507.0,Sesuai
+T02,Omzet Oktober 2026 (Rp),25117600.0,25117600.0,Sesuai
+T03,Modal Oktober 2026 (Rp),21483265.0,21483265.0,Sesuai
+T04,Laba kotor Oktober 2026 (Rp),3634335.0,3634335.0,Sesuai
+T05,Margin kotor Oktober 2026 (%),14.47,14.47,Sesuai
+T06,AOV Oktober 2026 (Rp),16667.29,16667.29,Sesuai
+T07,Jumlah nota rugi Oktober 2026,3.0,3.0,Sesuai
+T08,Jumlah nota akun Admin Oktober 2026,21.0,21.0,Sesuai
+T09,"Jumlah nota tertinggi dalam satu hari, Oktober 2026",79.0,79.0,Sesuai
+T10,Jumlah nota sintetis,24428.0,24428.0,Sesuai
+T11,Omzet data sintetis (Rp),402795500.0,402795500.0,Sesuai
+T12,Omzet September 2026 (Rp),22619500.0,22619500.0,Sesuai
+T13,Growth MoM Oktober 2026 (%),11.04,11.04,Sesuai
+T14,Nilai persediaan per 16 November 2026 (Rp),63974232.0,63974232.0,Sesuai
+T15,Days of Inventory (hari),92.31,92.31,Sesuai
+T16,Jumlah dead stock,161.0,161.0,Sesuai
+T17,Modal tertahan pada dead stock (Rp),7864322.0,7864322.0,Sesuai
+T18,Jumlah barang laris berstok kritis,197.0,197.0,Sesuai
+T19,Jumlah barang dengan harga jual <= harga beli,63.0,63.0,Sesuai
+T20,Jumlah barang dengan stok gudang negatif,2036.0,2036.0,Sesuai
+T21,Jumlah barang penyumbang 80% omzet kumulatif (Pareto),506.0,506.0,Sesuai
+T22,Integritas: nota tanpa pasangan di dimensi tanggal atau kasir,0.0,0.0,Sesuai
+T23,Integritas: baris dengan laba_kotor <> total - modal,0.0,0.0,Sesuai
+T24,Integritas: nomor nota ganda,0.0,0.0,Sesuai
