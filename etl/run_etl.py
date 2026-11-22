@@ -35,12 +35,12 @@ def main():
 
     print('[1/4] Extract')
     raw_p = extract.penjualan()
-    raw_b, tgl_snapshot = extract.barang()
-    print(f'      penjualan: {len(raw_p):,} baris ({(raw_p.sumber_data == "asli").sum():,} asli); '
-          f'barang: {len(raw_b):,} baris; snapshot {tgl_snapshot:%d-%m-%Y}')
+    snap = extract.barang()
+    print(f'      penjualan: {len(raw_p):,} baris ({(raw_p.sumber_data == "asli").sum():,} asli); barang: '
+          + ', '.join(f'{len(b):,} baris (snapshot {t:%d-%m-%Y})' for t, b in snap))
 
     print('[2/4] Transform')
-    tabel, log, info = transform.jalankan(raw_p, raw_b, tgl_snapshot)
+    tabel, log, info = transform.jalankan(raw_p, snap)
     for k, v in tabel.items():
         print(f'      {k:26} {len(v):>7,} baris')
     db = tabel['dim_barang']

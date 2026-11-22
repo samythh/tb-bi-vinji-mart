@@ -125,6 +125,32 @@ class Builder:
             self._runs(p, it)
             self._add(p)
 
+    def code(self, text, sz=15):
+        """Blok kode (Consolas, rata kiri, latar abu-abu muda) untuk lampiran skrip."""
+        for ln in text.rstrip('\n').split('\n'):
+            p = OxmlElement('w:p')
+            ppr = OxmlElement('w:pPr')
+            ps = OxmlElement('w:pStyle'); ps.set(qn('w:val'), 'IsiLaporan'); ppr.append(ps)
+            shd = OxmlElement('w:shd'); shd.set(qn('w:val'), 'clear'); shd.set(qn('w:color'), 'auto'); shd.set(qn('w:fill'), 'F5F5F5'); ppr.append(shd)
+            sp = OxmlElement('w:spacing'); sp.set(qn('w:before'), '0'); sp.set(qn('w:after'), '0'); sp.set(qn('w:line'), '220'); sp.set(qn('w:lineRule'), 'auto'); ppr.append(sp)
+            ind = OxmlElement('w:ind'); ind.set(qn('w:left'), '0'); ind.set(qn('w:firstLine'), '0'); ppr.append(ind)
+            j = OxmlElement('w:jc'); j.set(qn('w:val'), 'left'); ppr.append(j)
+            p.append(ppr)
+            r = OxmlElement('w:r')
+            rpr = OxmlElement('w:rPr')
+            fn = OxmlElement('w:rFonts')
+            for a in ('w:ascii', 'w:hAnsi', 'w:cs'):
+                fn.set(qn(a), 'Consolas')
+            rpr.append(fn)
+            for tag in ('w:sz', 'w:szCs'):
+                e = OxmlElement(tag); e.set(qn('w:val'), str(sz)); rpr.append(e)
+            r.append(rpr)
+            t = OxmlElement('w:t'); t.set(qn('xml:space'), 'preserve'); t.text = ln if ln else ' '
+            r.append(t)
+            p.append(r)
+            self._add(p)
+        self._add(self._p('IsiLaporan'))
+
     def cap(self, text, table=True):
         p = self._p('Caption', keep_next=table)
         self._runs(p, text)
@@ -198,7 +224,7 @@ def finalize(doc):
         rpr = OxmlElement('w:rPr'); sz = OxmlElement('w:sz'); sz.set(qn('w:val'), '2'); rpr.append(sz); ppr.append(rpr)
 
 
-def set_cover(doc, judul_dok, judul_proyek, nama_dok):
+def set_cover(doc, judul_dok, judul_proyek, nama_dok, tanggal='19 November 2026', lembar=None):
     ps = list(doc.element.body.iterchildren())
     def setp(el, text):
         p = Paragraph(el, doc._body)
@@ -216,6 +242,8 @@ def set_cover(doc, judul_dok, judul_proyek, nama_dok):
         elif t.startswith('Nama dokumen'):
             setp(el, 'Nama dokumen\t: ' + nama_dok)
         elif t.startswith('Tanggal diserahkan'):
-            setp(el, 'Tanggal diserahkan\t: 19 November 2026')
+            setp(el, 'Tanggal diserahkan\t: ' + tanggal)
         elif t.startswith('Jumlah Halaman'):
             setp(el, 'Jumlah Halaman\t: {PAGES}')
+        elif lembar and t.startswith('LEMBAR SAMPUL DOKUMEN'):
+            setp(el, 'LEMBAR SAMPUL DOKUMEN ' + lembar + ' ')

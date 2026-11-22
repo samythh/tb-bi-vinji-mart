@@ -10,7 +10,8 @@ SQL = ROOT / 'sql'
 
 # ---- sumber data asli (ekspor DiaTa Kasir)
 FILE_PENJUALAN_ASLI = RAW / 'penjualan_vinjimart_okt2026.csv'
-FILE_BARANG = RAW / 'master_barang_vinjimart_2026-11-16.csv'   # tanggal snapshot diambil dari nama file
+FILE_BARANG = RAW / 'master_barang_vinjimart_2026-11-16.csv'   # ekspor terbaru (dipakai generator dan baseline)
+POLA_BARANG = 'master_barang_vinjimart_*.csv'                  # setiap file = satu snapshot; tanggal dari nama file
 FILE_PENJUALAN_SINTETIS = SINTETIS / 'penjualan_sintetis_2025-01_2026-09.csv'
 
 # ---- koneksi data mart PostgreSQL (lihat docker-compose.yml; kata sandi hanya untuk lokal)

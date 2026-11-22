@@ -22,8 +22,14 @@ def penjualan():
 
 
 def barang():
-    b = pd.read_csv(C.FILE_BARANG, encoding='utf-8-sig', dtype=str, keep_default_na=False)
-    m = re.search(r'(\d{4}-\d{2}-\d{2})', C.FILE_BARANG.name)
-    if not m:
-        raise ValueError(f'Tanggal snapshot tidak ditemukan pada nama file {C.FILE_BARANG.name}')
-    return b, pd.Timestamp(m.group(1))
+    """Semua ekspor data barang, diurutkan dari yang terlama. Setiap file = satu snapshot."""
+    snapshot = []
+    for f in sorted(C.RAW.glob(C.POLA_BARANG)):
+        m = re.search(r'(\d{4}-\d{2}-\d{2})', f.name)
+        if not m:
+            raise ValueError(f'Tanggal snapshot tidak ditemukan pada nama file {f.name}')
+        b = pd.read_csv(f, encoding='utf-8-sig', dtype=str, keep_default_na=False)
+        snapshot.append((pd.Timestamp(m.group(1)), b))
+    if not snapshot:
+        raise FileNotFoundError(f'Tidak ada file {C.POLA_BARANG} di {C.RAW}')
+    return sorted(snapshot, key=lambda x: x[0])
