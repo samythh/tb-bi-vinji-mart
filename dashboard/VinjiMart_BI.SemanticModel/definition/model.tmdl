@@ -1,0 +1,18 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["dim_tanggal","dim_kasir","dim_barang","fact_penjualan_nota","fact_persediaan_snapshot"]
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table dim_tanggal
+ref table dim_kasir
+ref table dim_barang
+ref table fact_penjualan_nota
+ref table fact_persediaan_snapshot
+ref table _Measures

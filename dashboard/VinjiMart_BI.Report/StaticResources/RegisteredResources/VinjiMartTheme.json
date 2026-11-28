@@ -1,0 +1,38 @@
+{
+  "name": "VinjiMartTheme",
+  "dataColors": [
+    "#1E6091",
+    "#2A9D8F",
+    "#E76F51",
+    "#E9C46A",
+    "#264653",
+    "#457B9D",
+    "#F4A261",
+    "#6D597A"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#0F2942",
+  "tableAccent": "#1E6091",
+  "textClasses": {
+    "callout": {
+      "fontFace": "Segoe UI",
+      "fontSize": 22,
+      "color": "#0F2942"
+    },
+    "title": {
+      "fontFace": "Segoe UI",
+      "fontSize": 11,
+      "color": "#0F2942"
+    },
+    "header": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#1E293B"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 9,
+      "color": "#475569"
+    }
+  }
+}

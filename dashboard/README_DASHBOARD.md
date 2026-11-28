@@ -1,0 +1,205 @@
+# Dashboard Power BI — Vinji Mart (`VinjiMart_BI`)
+
+Folder ini memuat proyek Power BI Desktop (**PBIP**, format **TMDL** + **PBIR**) untuk sistem Business Intelligence Vinji Mart, dibangun sesuai rancangan **Tabel 4.17 Milestone 3 (Design)**.
+
+## Cara Membuka, Memuat Data (Refresh), dan Menyimpan `.pbix`
+
+1. Pastikan container PostgreSQL lokal berjalan dan data mart sudah dimuat:
+   ```bash
+   docker compose up -d
+   python etl/run_etl.py
+   python etl/uji_data.py   # pastikan 24/24 Sesuai
+   ```
+2. Buka berkas **`dashboard/VinjiMart_BI.pbip`** menggunakan **Power BI Desktop**.
+3. Klik tombol **Refresh** pada ribbon **Home** untuk memuat seluruh tabel dari PostgreSQL (`localhost:5433`, basis data `vinjimart`, skema `mart`):
+   - Pilih tab **Database** saat diminta kredensial, lalu masukkan:
+     - **User name:** `bi`
+     - **Password:** `bi_vinjimart`
+   - Jika muncul peringatan *Unable to connect using an encrypted connection*, klik **OK** (container PostgreSQL lokal tidak memakai sertifikat TLS).
+4. Setelah data berhasil dimuat dan keempat halaman tampil lengkap, simpan sebagai berkas tunggal `.pbix` melalui **File → Save as → Power BI report files (*.pbix)** dengan nama:
+   `dashboard/VinjiMart_BI.pbix`
+   *(Mode **Import** menanamkan seluruh 25.935 baris penjualan dan 2.421 barang di dalam berkas `.pbix`, sehingga berkas tersebut dapat dibuka di laptop lain tanpa menjalankan Docker/PostgreSQL).*
+
+## Struktur Model Semantik (Star Schema / Fact Constellation)
+
+| Tabel | Peran | Relasi | Catatan |
+|---|---|---|---|
+| `dim_tanggal` | Dimensi waktu (730 baris, 2025–2026) | 1 → * `fact_penjualan_nota[id_tanggal]`<br>1 → * `fact_persediaan_snapshot[id_tanggal_snapshot]` | Ditandai sebagai **Date Table** (`dataCategory: Time`, `isKey: tanggal`); `nama_hari` diurutkan oleh `hari`, `nama_bulan` diurutkan oleh `bulan`. |
+| `dim_kasir` | Dimensi peran akun (2 baris: `Kasir`, `Admin`) | 1 → * `fact_penjualan_nota[id_kasir]` | Dua akun kasir digabung menjadi peran `Kasir`. |
+| `dim_barang` | Dimensi produk (2.421 baris, SCD Type 1) | 1 → * `fact_persediaan_snapshot[id_barang]` | Kategori terisi 93,8% (2.254 aturan + 16 manual). |
+| `fact_penjualan_nota` | Fakta transaksi per nota (25.935 baris) | * → 1 `dim_tanggal`, `dim_kasir` | Ditambah kolom terhitung `kelompok_nilai_nota` & `urutan_kelompok_nilai` untuk histogram 5 rentang nilai nota. |
+| `fact_persediaan_snapshot` | Fakta snapshot persediaan (2.421 baris, 16 Nov 2026) | * → 1 `dim_barang`, `dim_tanggal` | Ditambah kolom terhitung `tanggal_snapshot = RELATED(dim_tanggal[tanggal])` untuk slicer tanggal snapshot. |
+| `_Measures` | Tabel khusus seluruh measure DAX (31 measure) | — | Dikelompokkan dalam 4 folder: `01 Penjualan`, `02 Produk & Pareto`, `03 Persediaan`, `04 Kualitas & Harga`. |
+
+## Daftar 4 Halaman Dashboard (Sesuai Tabel 4.17 Milestone 3)
+
+| Halaman | Visual | Measure Utama | Slicer |
+|---|---|---|---|
+| **1. Ringkasan Penjualan** | 7 Kartu KPI; grafik garis omzet bulanan (`asli` vs `sintetis`); histogram nilai nota (5 rentang); kolom rata-rata nota per hari (Senin–Minggu); kolom rata-rata nota per minggu ke- (1–5) | `Total Omzet`, `Laba Kotor`, `Margin %`, `Jumlah Nota`, `AOV`, `Growth MoM`, `Growth YoY`, `Nota per Hari` | `tahun_bulan`, `sumber_data`, `peran` |
+| **2. Produk dan Kategori** | 3 Kartu KPI; grafik batang 10 barang teratas; treemap kategori; diagram Pareto (kolom `Omzet Kumulatif` + garis `% Kumulatif`) | `Omzet Kumulatif`, `Omzet Top 10 Barang`, `% Kumulatif`, `Jumlah Barang Pareto 80%`, `Porsi Barang Pareto 80%` | `kategori` |
+| **3. Persediaan** | 5 Kartu KPI; tabel *Dead Stock* (`flag_dead_stock = TRUE`); tabel *Stok Kritis* (`flag_stok_kritis = TRUE`) | `Nilai Persediaan`, `Days of Inventory`, `Jumlah Dead Stock`, `Modal Dead Stock`, `Jumlah Stok Kritis` | `kategori`, `tanggal_snapshot` |
+| **4. Kontrol Harga dan Kualitas** | Gauge kelengkapan kategori (target 95%); kartu `Barang Margin <= 0`; kartu `Stok Gudang Negatif`; tabel 63 barang dengan `flag_harga_salah = TRUE` | `Kelengkapan Kategori %`, `Barang Margin <= 0`, `Stok Gudang Negatif` | `kategori`, `kategori_sumber` |
+
+## Daftar Rumus Measure DAX (`_Measures`)
+
+### 01 Penjualan
+```dax
+Total Omzet = SUM(fact_penjualan_nota[total])
+Total Modal = SUM(fact_penjualan_nota[modal])
+Laba Kotor = SUM(fact_penjualan_nota[laba_kotor])
+Margin % = DIVIDE([Laba Kotor], [Total Omzet], 0)
+Jumlah Nota = SUM(fact_penjualan_nota[jumlah_nota])
+AOV = DIVIDE([Total Omzet], [Jumlah Nota], 0)
+Nota per Hari = DIVIDE([Jumlah Nota], DISTINCTCOUNT(fact_penjualan_nota[id_tanggal]), 0)
+Nota Tertinggi Harian = MAXX(VALUES(dim_tanggal[tanggal]), [Jumlah Nota])
+Jumlah Nota Rugi = CALCULATE([Jumlah Nota], fact_penjualan_nota[laba_kotor] < 0)
+
+Omzet Bulan Lalu =
+VAR MaxTgl = CALCULATE(MAX(dim_tanggal[tanggal]), fact_penjualan_nota)
+VAR AkhirBln = EOMONTH(MaxTgl, 0)
+VAR AwalBln = DATE(YEAR(AkhirBln), MONTH(AkhirBln), 1)
+RETURN
+    CALCULATE(
+        [Total Omzet],
+        REMOVEFILTERS(fact_penjualan_nota[sumber_data]),
+        DATEADD(DATESBETWEEN(dim_tanggal[tanggal], AwalBln, AkhirBln), -1, MONTH)
+    )
+
+Growth MoM =
+VAR MaxTgl = CALCULATE(MAX(dim_tanggal[tanggal]), fact_penjualan_nota)
+VAR AkhirBln = EOMONTH(MaxTgl, 0)
+VAR AwalBln = DATE(YEAR(AkhirBln), MONTH(AkhirBln), 1)
+VAR OmzetIni = CALCULATE([Total Omzet], DATESBETWEEN(dim_tanggal[tanggal], AwalBln, AkhirBln))
+VAR OmzetLalu = [Omzet Bulan Lalu]
+RETURN
+    IF(NOT ISBLANK(OmzetLalu) && OmzetLalu > 0, DIVIDE(OmzetIni - OmzetLalu, OmzetLalu))
+
+Omzet Tahun Lalu =
+VAR MaxTgl = CALCULATE(MAX(dim_tanggal[tanggal]), fact_penjualan_nota)
+VAR AkhirBln = EOMONTH(MaxTgl, 0)
+VAR AwalBln = DATE(YEAR(AkhirBln), MONTH(AkhirBln), 1)
+RETURN
+    CALCULATE(
+        [Total Omzet],
+        REMOVEFILTERS(fact_penjualan_nota[sumber_data]),
+        SAMEPERIODLASTYEAR(DATESBETWEEN(dim_tanggal[tanggal], AwalBln, AkhirBln))
+    )
+
+Growth YoY =
+VAR MaxTgl = CALCULATE(MAX(dim_tanggal[tanggal]), fact_penjualan_nota)
+VAR AkhirBln = EOMONTH(MaxTgl, 0)
+VAR AwalBln = DATE(YEAR(AkhirBln), MONTH(AkhirBln), 1)
+VAR OmzetIni = CALCULATE([Total Omzet], DATESBETWEEN(dim_tanggal[tanggal], AwalBln, AkhirBln))
+VAR OmzetLalu = [Omzet Tahun Lalu]
+RETURN
+    IF(NOT ISBLANK(OmzetLalu) && OmzetLalu > 0, DIVIDE(OmzetIni - OmzetLalu, OmzetLalu))
+```
+
+### 02 Produk & Pareto
+```dax
+Omzet Kumulatif = SUM(fact_persediaan_snapshot[omzet_kumulatif])
+
+Omzet Top 10 Barang =
+VAR Peringkat =
+    RANKX(ALLSELECTED(dim_barang[nama_barang]), [Omzet Kumulatif], , DESC, Dense)
+RETURN
+    IF(Peringkat <= 10, [Omzet Kumulatif])
+
+% Kumulatif =
+VAR TotalOmzet = CALCULATE([Omzet Kumulatif], ALLSELECTED(dim_barang[nama_barang]))
+VAR Kumulatif =
+    CALCULATE(
+        [Omzet Kumulatif],
+        WINDOW(
+            1, ABS,
+            0, REL,
+            ALLSELECTED(dim_barang[nama_barang]),
+            ORDERBY([Omzet Kumulatif], DESC, dim_barang[nama_barang], ASC)
+        )
+    )
+RETURN
+    IF(NOT ISBLANK([Omzet Kumulatif]) && TotalOmzet > 0, DIVIDE(Kumulatif, TotalOmzet))
+
+Jumlah Barang Pareto 80% =
+VAR TabelBarang =
+    ADDCOLUMNS(
+        VALUES(dim_barang[id_barang]),
+        "@Omzet", CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]))
+    )
+VAR TotalOmzet = SUMX(TabelBarang, [@Omzet])
+VAR DiBawah80 =
+    COUNTROWS(
+        FILTER(
+            TabelBarang,
+            VAR CurOmz = [@Omzet]
+            VAR CurId = dim_barang[id_barang]
+            VAR Kum =
+                SUMX(
+                    FILTER(
+                        TabelBarang,
+                        [@Omzet] > CurOmz || ([@Omzet] = CurOmz && dim_barang[id_barang] <= CurId)
+                    ),
+                    [@Omzet]
+                )
+            RETURN Kum <= 0.8 * TotalOmzet
+        )
+    )
+RETURN
+    IF(TotalOmzet > 0, MIN(DiBawah80 + 1, COUNTROWS(TabelBarang)), 0)
+
+Porsi Barang Pareto 80% = DIVIDE([Jumlah Barang Pareto 80%], COUNTROWS(fact_persediaan_snapshot), 0)
+```
+
+### 03 Persediaan
+```dax
+Nilai Persediaan = SUM(fact_persediaan_snapshot[nilai_persediaan])
+
+HPP Harian Asli =
+CALCULATE(
+    DIVIDE(SUM(fact_penjualan_nota[modal]), DISTINCTCOUNT(fact_penjualan_nota[id_tanggal])),
+    REMOVEFILTERS(dim_tanggal),
+    fact_penjualan_nota[sumber_data] = "asli"
+)
+
+Days of Inventory = DIVIDE([Nilai Persediaan], [HPP Harian Asli], 0)
+Jumlah Dead Stock = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_dead_stock] = TRUE())
+Modal Dead Stock = CALCULATE([Nilai Persediaan], fact_persediaan_snapshot[flag_dead_stock] = TRUE())
+Jumlah Stok Kritis = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_stok_kritis] = TRUE())
+Total Barang = COUNTROWS(fact_persediaan_snapshot)
+```
+
+### 04 Kualitas & Harga
+```dax
+Barang Margin <= 0 = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_harga_salah] = TRUE())
+Kelengkapan Kategori % = DIVIDE(CALCULATE(COUNTROWS(dim_barang), dim_barang[kategori_sumber] <> "belum"), COUNTROWS(dim_barang), 0)
+Batas Min Gauge = 0
+Batas Maks Gauge = 1
+Target Kelengkapan = 0.95
+Stok Gudang Negatif = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_gudang_negatif] = TRUE())
+```
+
+## Nilai Acuan Pengujian Dashboard vs Query (`sql/03_pengujian.sql`)
+
+| Kode | Filter Slicer | Measure / Visual | Nilai Diharapkan |
+|---|---|---|---|
+| T01 | `sumber_data = asli` (`2026-10`) | `Jumlah Nota` | `1.507` |
+| T02 | `tahun_bulan = 2026-10` | `Total Omzet` | `Rp 25.117.600` |
+| T03 | `tahun_bulan = 2026-10` | `Total Modal` | `Rp 21.483.265` |
+| T04 | `tahun_bulan = 2026-10` | `Laba Kotor` | `Rp 3.634.335` |
+| T05 | `tahun_bulan = 2026-10` | `Margin %` | `14,47%` |
+| T06 | `tahun_bulan = 2026-10` | `AOV` | `Rp 16.667` (`16.667,29`) |
+| T07 | `tahun_bulan = 2026-10` | `Jumlah Nota Rugi` | `3` |
+| T08 | `tahun_bulan = 2026-10`, `peran = Admin` | `Jumlah Nota` | `21` |
+| T09 | `tahun_bulan = 2026-10` | `Nota Tertinggi Harian` | `79` |
+| T10 | `sumber_data = sintetis` | `Jumlah Nota` | `24.428` |
+| T11 | `sumber_data = sintetis` | `Total Omzet` | `Rp 402.795.500` |
+| T12 | `tahun_bulan = 2026-09` | `Total Omzet` | `Rp 22.619.500` |
+| T13 | `tahun_bulan = 2026-10` (atau default) | `Growth MoM` | `+11,04%` |
+| T14 | Hal. Persediaan (default) | `Nilai Persediaan` | `Rp 63.974.232` |
+| T15 | Hal. Persediaan (default) | `Days of Inventory` | `92,31 hari` |
+| T16 | Hal. Persediaan (default) | `Jumlah Dead Stock` | `161` |
+| T17 | Hal. Persediaan (default) | `Modal Dead Stock` | `Rp 7.864.322` |
+| T18 | Hal. Persediaan (default) | `Jumlah Stok Kritis` | `197` |
+| T19 | Hal. Kontrol Harga (default) | `Barang Margin <= 0` | `63` |
+| T20 | Hal. Kontrol Harga (default) | `Stok Gudang Negatif` | `2.036` |
+| T21 | Hal. Produk & Kategori (default) | `Jumlah Barang Pareto 80%` | `506` |

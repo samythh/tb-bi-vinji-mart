@@ -1,0 +1,15 @@
+relationship 0e448dbd-0ffd-53dd-9e23-462d0a16e602
+	fromColumn: fact_penjualan_nota.id_tanggal
+	toColumn: dim_tanggal.id_tanggal
+
+relationship f4fba6a6-2922-56f6-8363-8f0259c354df
+	fromColumn: fact_penjualan_nota.id_kasir
+	toColumn: dim_kasir.id_kasir
+
+relationship 9eb1bd70-4766-5314-b2da-4cfe582341d8
+	fromColumn: fact_persediaan_snapshot.id_barang
+	toColumn: dim_barang.id_barang
+
+relationship 8c0ba777-66fb-52b1-ab56-1a152f819a48
+	fromColumn: fact_persediaan_snapshot.id_tanggal_snapshot
+	toColumn: dim_tanggal.id_tanggal

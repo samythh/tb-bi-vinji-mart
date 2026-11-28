@@ -1,0 +1,61 @@
+table dim_barang
+	lineageTag: 656b8163-1158-58d7-bde5-7f040fe0cfc0
+
+	column id_barang
+		dataType: int64
+		formatString: 0
+		lineageTag: 2cdc892e-a64c-55e7-a746-a45b1a64f3d8
+		summarizeBy: none
+		sourceColumn: id_barang
+
+	column kode_barang
+		dataType: string
+		lineageTag: f3d0f73c-7ab9-59d0-8c4f-f0b2b86cd218
+		summarizeBy: none
+		sourceColumn: kode_barang
+
+	column nama_barang
+		dataType: string
+		lineageTag: a84529c8-e507-5773-9e4d-0efce2383ecf
+		summarizeBy: none
+		sourceColumn: nama_barang
+
+	column kategori
+		dataType: string
+		lineageTag: 4ea2f0e7-5562-532b-b6be-0765bcef945b
+		summarizeBy: none
+		sourceColumn: kategori
+
+	column kategori_sumber
+		dataType: string
+		lineageTag: 39fa569b-26ce-5f6d-8725-76c082200574
+		summarizeBy: none
+		sourceColumn: kategori_sumber
+
+	column kategori_asal
+		dataType: string
+		lineageTag: 6c111c71-87ec-5c8d-a240-4eb6bfa4ecc2
+		summarizeBy: none
+		sourceColumn: kategori_asal
+
+	column satuan
+		dataType: string
+		lineageTag: ea3231d3-28a2-5bbf-86db-df1855bc7c19
+		summarizeBy: none
+		sourceColumn: satuan
+
+	column tgl_terdaftar
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: e7e7adc7-4dca-591d-b30f-a26c0198086b
+		summarizeBy: none
+		sourceColumn: tgl_terdaftar
+
+	partition dim_barang = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "vinjimart"),
+				    mart_dim_barang = Source{[Schema="mart",Item="dim_barang"]}[Data]
+				in
+				    mart_dim_barang

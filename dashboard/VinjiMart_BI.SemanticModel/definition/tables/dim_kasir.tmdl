@@ -1,0 +1,24 @@
+table dim_kasir
+	lineageTag: 15ad0cee-342e-5fb1-bee0-db824b45fa46
+
+	column id_kasir
+		dataType: int64
+		formatString: 0
+		lineageTag: 4be71a5b-1c81-56e1-bb2d-84cfba71ea75
+		summarizeBy: none
+		sourceColumn: id_kasir
+
+	column peran
+		dataType: string
+		lineageTag: 49aec38a-8043-501d-b960-b1720bd137b9
+		summarizeBy: none
+		sourceColumn: peran
+
+	partition dim_kasir = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "vinjimart"),
+				    mart_dim_kasir = Source{[Schema="mart",Item="dim_kasir"]}[Data]
+				in
+				    mart_dim_kasir

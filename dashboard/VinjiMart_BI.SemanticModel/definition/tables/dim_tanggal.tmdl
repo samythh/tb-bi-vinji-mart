@@ -1,0 +1,101 @@
+table dim_tanggal
+	lineageTag: e088bef1-d54a-5cac-80d9-01a6651b0689
+	dataCategory: Time
+
+	column id_tanggal
+		dataType: int64
+		formatString: 0
+		lineageTag: 84d3773a-b707-50c1-9efd-b15acaa63dec
+		summarizeBy: none
+		sourceColumn: id_tanggal
+
+	column tanggal
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 8193d067-e5b1-56ef-92f7-38045df68b2d
+		summarizeBy: none
+		sourceColumn: tanggal
+
+	column hari
+		dataType: int64
+		formatString: 0
+		lineageTag: 3508f98b-e85d-5eac-b040-80bd008291a5
+		summarizeBy: none
+		sourceColumn: hari
+
+	column nama_hari
+		dataType: string
+		lineageTag: d53c86b8-8c25-584c-9a73-fa6db7421b3e
+		summarizeBy: none
+		sourceColumn: nama_hari
+		sortByColumn: hari
+
+	column tanggal_ke
+		dataType: int64
+		formatString: 0
+		lineageTag: 7c2ee63b-8da8-5ad6-b772-425e9c46e717
+		summarizeBy: none
+		sourceColumn: tanggal_ke
+
+	column minggu_ke
+		dataType: int64
+		formatString: 0
+		lineageTag: 89b58efd-cd9a-5a96-8279-8975349951a7
+		summarizeBy: none
+		sourceColumn: minggu_ke
+
+	column bulan
+		dataType: int64
+		formatString: 0
+		lineageTag: a013d9a2-13c8-5856-8b09-809580df1425
+		summarizeBy: none
+		sourceColumn: bulan
+
+	column nama_bulan
+		dataType: string
+		lineageTag: 13f49f86-c484-5b51-bfcb-6c1d7a44b2ab
+		summarizeBy: none
+		sourceColumn: nama_bulan
+		sortByColumn: bulan
+
+	column kuartal
+		dataType: int64
+		formatString: 0
+		lineageTag: 77d75903-ded9-5688-a682-10e790f7096e
+		summarizeBy: none
+		sourceColumn: kuartal
+
+	column tahun
+		dataType: int64
+		formatString: 0
+		lineageTag: 58133602-fd9d-5933-b00c-4b1da9245523
+		summarizeBy: none
+		sourceColumn: tahun
+
+	column tahun_bulan
+		dataType: string
+		lineageTag: 4cc98567-c807-5b5f-ac45-fe4294aae690
+		summarizeBy: none
+		sourceColumn: tahun_bulan
+
+	column is_akhir_pekan
+		dataType: boolean
+		lineageTag: 1cadac5d-0cc7-55ca-bd64-f0c891c1567e
+		summarizeBy: none
+		sourceColumn: is_akhir_pekan
+
+	column hari_besar
+		dataType: string
+		lineageTag: debdcaf3-08a2-5d1a-a32f-872d7575a6c0
+		summarizeBy: none
+		sourceColumn: hari_besar
+
+	partition dim_tanggal = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "vinjimart"),
+				    mart_dim_tanggal = Source{[Schema="mart",Item="dim_tanggal"]}[Data]
+				in
+				    mart_dim_tanggal

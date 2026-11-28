@@ -1,0 +1,274 @@
+table _Measures
+	lineageTag: e87221ef-c89d-502b-9d27-c499df90c4a3
+
+	measure 'Total Omzet' = SUM(fact_penjualan_nota[total])
+		formatString: "Rp "#,0
+		displayFolder: 01 Penjualan
+		lineageTag: 6a3db7e7-f530-5ae9-a576-f8b5aee8999f
+
+	measure 'Total Modal' = SUM(fact_penjualan_nota[modal])
+		formatString: "Rp "#,0
+		displayFolder: 01 Penjualan
+		lineageTag: 2834161a-ebbf-59a8-85bc-6337341516c4
+
+	measure 'Laba Kotor' = SUM(fact_penjualan_nota[laba_kotor])
+		formatString: "Rp "#,0
+		displayFolder: 01 Penjualan
+		lineageTag: 4dbae6c2-825a-563f-a343-2aedc4394a9c
+
+	measure 'Margin %' = DIVIDE([Laba Kotor], [Total Omzet], 0)
+		formatString: 0.00%
+		displayFolder: 01 Penjualan
+		lineageTag: 23c059e3-e673-5717-87fa-2306329047c2
+
+	measure 'Jumlah Nota' = SUM(fact_penjualan_nota[jumlah_nota])
+		formatString: #,0
+		displayFolder: 01 Penjualan
+		lineageTag: 456e588f-8669-5d01-8211-6680d1a046a9
+
+	measure AOV = DIVIDE([Total Omzet], [Jumlah Nota], 0)
+		formatString: "Rp "#,0
+		displayFolder: 01 Penjualan
+		lineageTag: e0dd20c0-047e-5246-ace0-fa4a9af744a4
+
+	measure 'Nota per Hari' = DIVIDE([Jumlah Nota], DISTINCTCOUNT(fact_penjualan_nota[id_tanggal]), 0)
+		formatString: #,0.0
+		displayFolder: 01 Penjualan
+		lineageTag: d0b8ac96-4b8d-5a16-ad82-029f7193d99e
+
+	measure 'Nota Tertinggi Harian' = MAXX(VALUES(dim_tanggal[tanggal]), [Jumlah Nota])
+		formatString: #,0
+		displayFolder: 01 Penjualan
+		lineageTag: bdef060b-68cc-567c-a7bb-2872d6bbbab1
+
+	measure 'Jumlah Nota Rugi' = CALCULATE([Jumlah Nota], fact_penjualan_nota[laba_kotor] < 0)
+		formatString: #,0
+		displayFolder: 01 Penjualan
+		lineageTag: 20043454-022a-5ca1-8a56-52aab8904c9d
+
+	measure 'Omzet Bulan Lalu' =
+			VAR MaxTgl = CALCULATE(MAX(dim_tanggal[tanggal]), fact_penjualan_nota)
+			VAR AkhirBln = EOMONTH(MaxTgl, 0)
+			VAR AwalBln = DATE(YEAR(AkhirBln), MONTH(AkhirBln), 1)
+			RETURN
+			    CALCULATE(
+			        [Total Omzet],
+			        REMOVEFILTERS(fact_penjualan_nota[sumber_data]),
+			        DATEADD(DATESBETWEEN(dim_tanggal[tanggal], AwalBln, AkhirBln), -1, MONTH)
+			    )
+		formatString: "Rp "#,0
+		displayFolder: 01 Penjualan
+		lineageTag: a29e50c2-b7e2-52c8-8d0b-c6a5b6209398
+
+	measure 'Growth MoM' =
+			VAR MaxTgl = CALCULATE(MAX(dim_tanggal[tanggal]), fact_penjualan_nota)
+			VAR AkhirBln = EOMONTH(MaxTgl, 0)
+			VAR AwalBln = DATE(YEAR(AkhirBln), MONTH(AkhirBln), 1)
+			VAR OmzetIni =
+			    CALCULATE(
+			        [Total Omzet],
+			        DATESBETWEEN(dim_tanggal[tanggal], AwalBln, AkhirBln)
+			    )
+			VAR OmzetLalu = [Omzet Bulan Lalu]
+			RETURN
+			    IF(NOT ISBLANK(OmzetLalu) && OmzetLalu > 0, DIVIDE(OmzetIni - OmzetLalu, OmzetLalu))
+		formatString: +0.00%;-0.00%;0.00%
+		displayFolder: 01 Penjualan
+		lineageTag: 15cc0c1d-a7d4-5fa9-9546-584f9a97369f
+
+	measure 'Omzet Tahun Lalu' =
+			VAR MaxTgl = CALCULATE(MAX(dim_tanggal[tanggal]), fact_penjualan_nota)
+			VAR AkhirBln = EOMONTH(MaxTgl, 0)
+			VAR AwalBln = DATE(YEAR(AkhirBln), MONTH(AkhirBln), 1)
+			RETURN
+			    CALCULATE(
+			        [Total Omzet],
+			        REMOVEFILTERS(fact_penjualan_nota[sumber_data]),
+			        SAMEPERIODLASTYEAR(DATESBETWEEN(dim_tanggal[tanggal], AwalBln, AkhirBln))
+			    )
+		formatString: "Rp "#,0
+		displayFolder: 01 Penjualan
+		lineageTag: 644b42c1-f14f-50ab-b7e0-614fc459d95b
+
+	measure 'Growth YoY' =
+			VAR MaxTgl = CALCULATE(MAX(dim_tanggal[tanggal]), fact_penjualan_nota)
+			VAR AkhirBln = EOMONTH(MaxTgl, 0)
+			VAR AwalBln = DATE(YEAR(AkhirBln), MONTH(AkhirBln), 1)
+			VAR OmzetIni =
+			    CALCULATE(
+			        [Total Omzet],
+			        DATESBETWEEN(dim_tanggal[tanggal], AwalBln, AkhirBln)
+			    )
+			VAR OmzetLalu = [Omzet Tahun Lalu]
+			RETURN
+			    IF(NOT ISBLANK(OmzetLalu) && OmzetLalu > 0, DIVIDE(OmzetIni - OmzetLalu, OmzetLalu))
+		formatString: +0.00%;-0.00%;0.00%
+		displayFolder: 01 Penjualan
+		lineageTag: 3629f32a-4bff-59d8-b057-d30c0cb5c8b8
+
+	measure 'Omzet Kumulatif' = SUM(fact_persediaan_snapshot[omzet_kumulatif])
+		formatString: "Rp "#,0
+		displayFolder: 02 Produk & Pareto
+		lineageTag: a664580b-680d-5cba-a842-6864f99330e4
+
+	measure 'Omzet Top 10 Barang' =
+			VAR Peringkat =
+			    RANKX(
+			        ALLSELECTED(dim_barang[nama_barang]),
+			        [Omzet Kumulatif],
+			        ,
+			        DESC,
+			        Dense
+			    )
+			RETURN
+			    IF(Peringkat <= 10, [Omzet Kumulatif])
+		formatString: "Rp "#,0
+		displayFolder: 02 Produk & Pareto
+		lineageTag: dd79095c-f9a5-5212-be64-4b6e5f051317
+
+	measure '% Kumulatif' =
+			VAR TotalOmzet = CALCULATE([Omzet Kumulatif], ALLSELECTED(dim_barang[nama_barang]))
+			VAR Kumulatif =
+			    CALCULATE(
+			        [Omzet Kumulatif],
+			        WINDOW(
+			            1, ABS,
+			            0, REL,
+			            ALLSELECTED(dim_barang[nama_barang]),
+			            ORDERBY([Omzet Kumulatif], DESC, dim_barang[nama_barang], ASC)
+			        )
+			    )
+			RETURN
+			    IF(NOT ISBLANK([Omzet Kumulatif]) && TotalOmzet > 0, DIVIDE(Kumulatif, TotalOmzet))
+		formatString: 0.0%
+		displayFolder: 02 Produk & Pareto
+		lineageTag: 3c65eeba-b65f-5141-9feb-d55424baff37
+
+	measure 'Jumlah Barang Pareto 80%' =
+			VAR TabelBarang =
+			    ADDCOLUMNS(
+			        VALUES(dim_barang[id_barang]),
+			        "@Omzet", CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]))
+			    )
+			VAR TotalOmzet = SUMX(TabelBarang, [@Omzet])
+			VAR DiBawah80 =
+			    COUNTROWS(
+			        FILTER(
+			            TabelBarang,
+			            VAR CurOmz = [@Omzet]
+			            VAR CurId = dim_barang[id_barang]
+			            VAR Kum =
+			                SUMX(
+			                    FILTER(
+			                        TabelBarang,
+			                        [@Omzet] > CurOmz
+			                            || ([@Omzet] = CurOmz && dim_barang[id_barang] <= CurId)
+			                    ),
+			                    [@Omzet]
+			                )
+			            RETURN Kum <= 0.8 * TotalOmzet
+			        )
+			    )
+			RETURN
+			    IF(TotalOmzet > 0, MIN(DiBawah80 + 1, COUNTROWS(TabelBarang)), 0)
+		formatString: #,0
+		displayFolder: 02 Produk & Pareto
+		lineageTag: d2e76759-4d42-520d-b9a9-a871060b2bb7
+
+	measure 'Porsi Barang Pareto 80%' = DIVIDE([Jumlah Barang Pareto 80%], COUNTROWS(fact_persediaan_snapshot), 0)
+		formatString: 0.0%
+		displayFolder: 02 Produk & Pareto
+		lineageTag: c01daddd-4c47-58d2-b8f7-da5994f3504a
+
+	measure 'Nilai Persediaan' = SUM(fact_persediaan_snapshot[nilai_persediaan])
+		formatString: "Rp "#,0
+		displayFolder: 03 Persediaan
+		lineageTag: 6d00a37c-2d76-5a57-b31c-38ae32325bd8
+
+	measure 'HPP Harian Asli' =
+			CALCULATE(
+			    DIVIDE(
+			        SUM(fact_penjualan_nota[modal]),
+			        DISTINCTCOUNT(fact_penjualan_nota[id_tanggal])
+			    ),
+			    REMOVEFILTERS(dim_tanggal),
+			    fact_penjualan_nota[sumber_data] = "asli"
+			)
+		formatString: "Rp "#,0
+		displayFolder: 03 Persediaan
+		lineageTag: 1d15f959-596a-57ed-9ecf-c6cd57490b9a
+
+	measure 'Days of Inventory' = DIVIDE([Nilai Persediaan], [HPP Harian Asli], 0)
+		formatString: #,0.00" hari"
+		displayFolder: 03 Persediaan
+		lineageTag: 7652f933-5e3d-5e56-a0f1-323a1d9ca70d
+
+	measure 'Jumlah Dead Stock' = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_dead_stock] = TRUE())
+		formatString: #,0
+		displayFolder: 03 Persediaan
+		lineageTag: 753f0793-ad0d-5e02-9b0b-de0757159b1c
+
+	measure 'Modal Dead Stock' = CALCULATE([Nilai Persediaan], fact_persediaan_snapshot[flag_dead_stock] = TRUE())
+		formatString: "Rp "#,0
+		displayFolder: 03 Persediaan
+		lineageTag: 1e572e8e-7ffd-58c0-ac68-2bd86a0dece5
+
+	measure 'Jumlah Stok Kritis' = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_stok_kritis] = TRUE())
+		formatString: #,0
+		displayFolder: 03 Persediaan
+		lineageTag: e04a8d2b-2ef2-504b-aede-1b9350dda39d
+
+	measure 'Total Barang' = COUNTROWS(fact_persediaan_snapshot)
+		formatString: #,0
+		displayFolder: 03 Persediaan
+		lineageTag: 17d4348a-375e-5b16-b718-9940dd80dc66
+
+	measure 'Barang Margin <= 0' = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_harga_salah] = TRUE())
+		formatString: #,0
+		displayFolder: 04 Kualitas & Harga
+		lineageTag: 00d87f22-1533-5d61-9274-9d108c338745
+
+	measure 'Kelengkapan Kategori %' =
+			DIVIDE(
+			    CALCULATE(COUNTROWS(dim_barang), dim_barang[kategori_sumber] <> "belum"),
+			    COUNTROWS(dim_barang),
+			    0
+			)
+		formatString: 0.0%
+		displayFolder: 04 Kualitas & Harga
+		lineageTag: da96e670-a614-5fcc-8d30-1ad13b6fddd8
+
+	measure 'Batas Min Gauge' = 0
+		formatString: 0%
+		displayFolder: 04 Kualitas & Harga
+		lineageTag: 35efde2a-f9ee-5b2f-8260-deff00a4147e
+
+	measure 'Batas Maks Gauge' = 1
+		formatString: 0%
+		displayFolder: 04 Kualitas & Harga
+		lineageTag: b8eda13d-ee3b-5fe8-bda1-cf5399e06f2e
+
+	measure 'Target Kelengkapan' = 0.95
+		formatString: 0%
+		displayFolder: 04 Kualitas & Harga
+		lineageTag: 65aeda74-c9b1-5cdd-a818-fcfb251c6f41
+
+	measure 'Stok Gudang Negatif' = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_gudang_negatif] = TRUE())
+		formatString: #,0
+		displayFolder: 04 Kualitas & Harga
+		lineageTag: 3050c6a9-6ee9-5f46-9c5d-cfb50e130bc7
+
+	column _Dummy
+		dataType: int64
+		isHidden
+		lineageTag: 547a8208-34f9-5c21-b0e6-55d3d6aadb7f
+		summarizeBy: none
+		sourceColumn: _Dummy
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [_Dummy = Int64.Type], {})
+				in
+				    Source

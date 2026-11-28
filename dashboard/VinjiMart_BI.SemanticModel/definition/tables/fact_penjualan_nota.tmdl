@@ -1,0 +1,93 @@
+table fact_penjualan_nota
+	lineageTag: 16fc51fd-47bd-5bea-bac2-5e4eb6986e7c
+
+	column no_nota
+		dataType: string
+		lineageTag: 99be2bd1-8454-56d3-a695-4f90dd315683
+		summarizeBy: none
+		sourceColumn: no_nota
+
+	column id_tanggal
+		dataType: int64
+		formatString: 0
+		lineageTag: ff833d5e-6513-5178-b02d-ea2ddf14fb26
+		summarizeBy: none
+		sourceColumn: id_tanggal
+
+	column id_kasir
+		dataType: int64
+		formatString: 0
+		lineageTag: b5c2178b-cda2-585c-ba7f-59750870ba77
+		summarizeBy: none
+		sourceColumn: id_kasir
+
+	column modal
+		dataType: int64
+		formatString: "Rp "#,0
+		lineageTag: 57c40471-b233-5437-97a1-1b3a0b39da17
+		summarizeBy: sum
+		sourceColumn: modal
+
+	column total
+		dataType: int64
+		formatString: "Rp "#,0
+		lineageTag: 141f0980-0dbe-5478-b956-38a8b8b8ae19
+		summarizeBy: sum
+		sourceColumn: total
+
+	column laba_kotor
+		dataType: int64
+		formatString: "Rp "#,0
+		lineageTag: e7afba9c-e9e2-517d-a215-900a04530c60
+		summarizeBy: sum
+		sourceColumn: laba_kotor
+
+	column jumlah_nota
+		dataType: int64
+		formatString: #,0
+		lineageTag: 1555b94b-319a-532f-99d9-762e6ea74425
+		summarizeBy: sum
+		sourceColumn: jumlah_nota
+
+	column sumber_data
+		dataType: string
+		lineageTag: 250857f7-2e15-538b-a228-37d005712d4e
+		summarizeBy: none
+		sourceColumn: sumber_data
+
+	column urutan_kelompok_nilai =
+			SWITCH(
+			    TRUE(),
+			    fact_penjualan_nota[total] <= 5000, 1,
+			    fact_penjualan_nota[total] <= 10000, 2,
+			    fact_penjualan_nota[total] <= 25000, 3,
+			    fact_penjualan_nota[total] <= 50000, 4,
+			    5
+			)
+		dataType: int64
+		formatString: 0
+		lineageTag: 32062947-08b8-5bac-99c0-42ae1c133927
+		summarizeBy: none
+
+	column kelompok_nilai_nota =
+			SWITCH(
+			    TRUE(),
+			    fact_penjualan_nota[total] <= 5000, "<= Rp 5.000",
+			    fact_penjualan_nota[total] <= 10000, "Rp 5.001-10.000",
+			    fact_penjualan_nota[total] <= 25000, "Rp 10.001-25.000",
+			    fact_penjualan_nota[total] <= 50000, "Rp 25.001-50.000",
+			    "> Rp 50.000"
+			)
+		dataType: string
+		lineageTag: e75f9a7c-9de2-5d61-9c32-ea6f80d533a8
+		summarizeBy: none
+		sortByColumn: urutan_kelompok_nilai
+
+	partition fact_penjualan_nota = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "vinjimart"),
+				    mart_fact_penjualan_nota = Source{[Schema="mart",Item="fact_penjualan_nota"]}[Data]
+				in
+				    mart_fact_penjualan_nota
