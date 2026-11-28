@@ -90,6 +90,8 @@ Untuk pdf dan pembaruan daftar isi perlu Microsoft Word di Windows. Milestone 3 
 bash scripts/build.sh      # hasil di out/
 ```
 
+Catatan: `docs/Milestone-3-Design.*` adalah versi final yang direvisi kelompok di Google Docs (27 November 2026, 21 halaman), termasuk wireframe dashboard (Gambar 4.6). `m3.py` menghasilkan draf sebelum revisi tersebut, jadi jangan menimpa berkas di `docs/` dengan hasil `build.sh`.
+
 - `metrics.py` menghitung angka baseline (omzet, margin, dead stock, cost-benefit, ROI) dari `data/raw/`.
 - `m1.py`, `m2.py`, `m3.py` menyusun isi Milestone 1–3 di atas template.
 - `figs.py`, `figs_m3.py` menggambar diagram dan grafik.
