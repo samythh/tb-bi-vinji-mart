@@ -24,12 +24,12 @@ Folder ini memuat proyek Power BI Desktop (**PBIP**, format **TMDL** + **PBIR**)
 
 | Tabel | Peran | Relasi | Catatan |
 |---|---|---|---|
-| `dim_tanggal` | Dimensi waktu (730 baris, 2025–2026) | 1 → * `fact_penjualan_nota[id_tanggal]`<br>1 → * `fact_persediaan_snapshot[id_tanggal_snapshot]` | Ditandai sebagai **Date Table** (`dataCategory: Time`, `isKey: tanggal`); `nama_hari` diurutkan oleh `hari`, `nama_bulan` diurutkan oleh `bulan`. |
+| `dim_tanggal` | Dimensi waktu (730 baris, 2025–2026; ETL memperluas otomatis ke tahun penuh data terbaru) | 1 → * `fact_penjualan_nota[id_tanggal]`<br>1 → * `fact_persediaan_snapshot[id_tanggal_snapshot]` | Ditandai sebagai **Date Table** (`dataCategory: Time`, `isKey: tanggal`); `nama_hari` diurutkan oleh `hari`, `nama_bulan` diurutkan oleh `bulan`. |
 | `dim_kasir` | Dimensi peran akun (2 baris: `Kasir`, `Admin`) | 1 → * `fact_penjualan_nota[id_kasir]` | Dua akun kasir digabung menjadi peran `Kasir`. |
 | `dim_barang` | Dimensi produk (2.421 baris, SCD Type 1) | 1 → * `fact_persediaan_snapshot[id_barang]` | Kategori terisi 93,8% (2.254 aturan + 16 manual). |
 | `fact_penjualan_nota` | Fakta transaksi per nota (25.935 baris) | * → 1 `dim_tanggal`, `dim_kasir` | Ditambah kolom terhitung `kelompok_nilai_nota` & `urutan_kelompok_nilai` untuk histogram 5 rentang nilai nota. |
-| `fact_persediaan_snapshot` | Fakta snapshot persediaan (2.421 baris, 16 Nov 2026) | * → 1 `dim_barang`, `dim_tanggal` | Ditambah kolom terhitung `tanggal_snapshot = RELATED(dim_tanggal[tanggal])` untuk slicer tanggal snapshot. |
-| `_Measures` | Tabel khusus seluruh measure DAX (31 measure) | — | Dikelompokkan dalam 4 folder: `01 Penjualan`, `02 Produk & Pareto`, `03 Persediaan`, `04 Kualitas & Harga`. |
+| `fact_persediaan_snapshot` | Fakta snapshot persediaan (2.421 baris, 16 Nov 2026) | * → 1 `dim_barang`, `dim_tanggal` | Ditambah kolom terhitung `tanggal_snapshot = RELATED(dim_tanggal[tanggal])` untuk slicer tanggal snapshot dan `is_snapshot_terakhir` untuk filter tabel halaman 4. Fakta **semi-aditif**: semua kolom angka `summarizeBy: none`, measure selalu memakai satu snapshot (`[Snapshot Aktif]`). |
+| `_Measures` | Tabel khusus seluruh measure DAX (32 measure, termasuk `Snapshot Aktif` yang disembunyikan) | — | Dikelompokkan dalam 4 folder: `01 Penjualan`, `02 Produk & Pareto`, `03 Persediaan`, `04 Kualitas & Harga`. |
 
 ## Daftar 4 Halaman Dashboard (Sesuai Tabel 4.17 Milestone 3)
 
@@ -38,7 +38,7 @@ Folder ini memuat proyek Power BI Desktop (**PBIP**, format **TMDL** + **PBIR**)
 | **1. Ringkasan Penjualan** | 7 Kartu KPI; grafik garis omzet bulanan (`asli` vs `sintetis`); histogram nilai nota (5 rentang); kolom rata-rata nota per hari (Senin–Minggu); kolom rata-rata nota per minggu ke- (1–5) | `Total Omzet`, `Laba Kotor`, `Margin %`, `Jumlah Nota`, `AOV`, `Growth MoM`, `Growth YoY`, `Nota per Hari` | `tahun_bulan`, `sumber_data`, `peran` |
 | **2. Produk dan Kategori** | 3 Kartu KPI; grafik batang 10 barang teratas; treemap kategori; diagram Pareto (kolom `Omzet Kumulatif` + garis `% Kumulatif`) | `Omzet Kumulatif`, `Omzet Top 10 Barang`, `% Kumulatif`, `Jumlah Barang Pareto 80%`, `Porsi Barang Pareto 80%` | `kategori` |
 | **3. Persediaan** | 5 Kartu KPI; tabel *Dead Stock* (`flag_dead_stock = TRUE`); tabel *Stok Kritis* (`flag_stok_kritis = TRUE`) | `Nilai Persediaan`, `Days of Inventory`, `Jumlah Dead Stock`, `Modal Dead Stock`, `Jumlah Stok Kritis` | `kategori`, `tanggal_snapshot` |
-| **4. Kontrol Harga dan Kualitas** | Gauge kelengkapan kategori (target 95%); kartu `Barang Margin <= 0`; kartu `Stok Gudang Negatif`; tabel 63 barang dengan `flag_harga_salah = TRUE` | `Kelengkapan Kategori %`, `Barang Margin <= 0`, `Stok Gudang Negatif` | `kategori`, `kategori_sumber` |
+| **4. Kontrol Harga dan Kualitas** | Gauge kelengkapan kategori (target 95%); kartu `Barang Margin <= 0`; kartu `Stok Gudang Negatif`; tabel 63 barang dengan `flag_harga_salah = TRUE` dan `is_snapshot_terakhir = TRUE` | `Kelengkapan Kategori %`, `Barang Margin <= 0`, `Stok Gudang Negatif` | `kategori`, `kategori_sumber` |
 
 ## Daftar Rumus Measure DAX (`_Measures`)
 
@@ -95,13 +95,30 @@ RETURN
     IF(NOT ISBLANK(OmzetLalu) && OmzetLalu > 0, DIVIDE(OmzetIni - OmzetLalu, OmzetLalu))
 ```
 
+### Aturan semi-aditif (Kimball)
+
+`fact_persediaan_snapshot` adalah *periodic snapshot*. Stok, nilai persediaan, dan omzet kumulatif boleh
+dijumlahkan antarbarang, tetapi tidak boleh dijumlahkan antartanggal snapshot. Karena itu setiap measure
+persediaan menyaring ke satu snapshot, yaitu snapshot terbaru di dalam filter yang dipilih:
+
+```dax
+Snapshot Aktif = CALCULATE(MAX(fact_persediaan_snapshot[id_tanggal_snapshot]), ALLSELECTED(fact_persediaan_snapshot))   -- disembunyikan
+```
+
+`Omzet Kumulatif` adalah **perkiraan** (harga jual terbaru × stok terjual sejak barang terdaftar), bukan omzet
+dari nota. Label di dashboard memberi keterangan "Perkiraan".
+
 ### 02 Produk & Pareto
 ```dax
-Omzet Kumulatif = SUM(fact_persediaan_snapshot[omzet_kumulatif])
+Omzet Kumulatif =
+VAR s = [Snapshot Aktif]
+RETURN CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s)
 
 Omzet Top 10 Barang =
+VAR s = [Snapshot Aktif]
 VAR Peringkat =
-    RANKX(ALLSELECTED(dim_barang[nama_barang]), [Omzet Kumulatif], , DESC, Dense)
+    RANKX(ALLSELECTED(dim_barang[nama_barang]),
+          CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s), , DESC, Dense)
 RETURN
     IF(Peringkat <= 10, [Omzet Kumulatif])
 
@@ -121,10 +138,11 @@ RETURN
     IF(NOT ISBLANK([Omzet Kumulatif]) && TotalOmzet > 0, DIVIDE(Kumulatif, TotalOmzet))
 
 Jumlah Barang Pareto 80% =
+VAR s = [Snapshot Aktif]
 VAR TabelBarang =
     ADDCOLUMNS(
         VALUES(dim_barang[id_barang]),
-        "@Omzet", CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]))
+        "@Omzet", CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s)
     )
 VAR TotalOmzet = SUMX(TabelBarang, [@Omzet])
 VAR DiBawah80 =
@@ -147,12 +165,14 @@ VAR DiBawah80 =
 RETURN
     IF(TotalOmzet > 0, MIN(DiBawah80 + 1, COUNTROWS(TabelBarang)), 0)
 
-Porsi Barang Pareto 80% = DIVIDE([Jumlah Barang Pareto 80%], COUNTROWS(fact_persediaan_snapshot), 0)
+Porsi Barang Pareto 80% = DIVIDE([Jumlah Barang Pareto 80%], [Total Barang], 0)
 ```
 
 ### 03 Persediaan
 ```dax
-Nilai Persediaan = SUM(fact_persediaan_snapshot[nilai_persediaan])
+Nilai Persediaan =
+VAR s = [Snapshot Aktif]
+RETURN CALCULATE(SUM(fact_persediaan_snapshot[nilai_persediaan]), fact_persediaan_snapshot[id_tanggal_snapshot] = s)
 
 HPP Harian Asli =
 CALCULATE(
@@ -162,20 +182,37 @@ CALCULATE(
 )
 
 Days of Inventory = DIVIDE([Nilai Persediaan], [HPP Harian Asli], 0)
-Jumlah Dead Stock = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_dead_stock] = TRUE())
-Modal Dead Stock = CALCULATE([Nilai Persediaan], fact_persediaan_snapshot[flag_dead_stock] = TRUE())
-Jumlah Stok Kritis = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_stok_kritis] = TRUE())
-Total Barang = COUNTROWS(fact_persediaan_snapshot)
+Jumlah Dead Stock =
+VAR s = [Snapshot Aktif]
+RETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_dead_stock] = TRUE())
+
+Modal Dead Stock =
+VAR s = [Snapshot Aktif]
+RETURN CALCULATE(SUM(fact_persediaan_snapshot[nilai_persediaan]), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_dead_stock] = TRUE())
+
+Jumlah Stok Kritis =
+VAR s = [Snapshot Aktif]
+RETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_stok_kritis] = TRUE())
+
+Total Barang =
+VAR s = [Snapshot Aktif]
+RETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s)
 ```
 
 ### 04 Kualitas & Harga
 ```dax
-Barang Margin <= 0 = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_harga_salah] = TRUE())
+Barang Margin <= 0 =
+VAR s = [Snapshot Aktif]
+RETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_harga_salah] = TRUE())
+
 Kelengkapan Kategori % = DIVIDE(CALCULATE(COUNTROWS(dim_barang), dim_barang[kategori_sumber] <> "belum"), COUNTROWS(dim_barang), 0)
 Batas Min Gauge = 0
 Batas Maks Gauge = 1
 Target Kelengkapan = 0.95
-Stok Gudang Negatif = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_gudang_negatif] = TRUE())
+
+Stok Gudang Negatif =
+VAR s = [Snapshot Aktif]
+RETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_gudang_negatif] = TRUE())
 ```
 
 ## Nilai Acuan Pengujian Dashboard vs Query (`sql/03_pengujian.sql`)

@@ -33,7 +33,7 @@ n_sin, n_asli = len(sin), M['nota']
 brg = dbar.merge(fps, on='id_barang')
 cak_brg = (dbar.kategori_sumber != 'belum').mean() * 100
 cak_omzet = brg.loc[brg.kategori_sumber != 'belum', 'omzet_kumulatif'].sum() / brg.omzet_kumulatif.sum() * 100
-asal_ada = dbar.kategori_asal.notna()
+asal_ada = dbar.kategori_asal.notna() & (dbar.kategori_asal != 'Tidak Ada')
 # kategori DiaTa dipadankan dengan kategori baku yang setara (nama berbeda, isi sama), lalu dihitung
 # barang yang kategori lamanya tidak setara dengan kategori hasil aturan; Belum Dikategorikan tidak dinilai
 _PANGAN = {'Makanan Ringan', 'Mi Instan', 'Roti & Kue', 'Sembako & Bahan Dapur', 'Es Krim & Makanan Beku',

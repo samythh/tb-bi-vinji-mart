@@ -25,7 +25,8 @@ DB = {
 }
 SCHEMA = 'mart'
 
-# ---- rentang Dim_Tanggal
+# ---- rentang minimum Dim_Tanggal. ETL memperluasnya otomatis sampai 1 Januari tahun data
+# pertama dan 31 Desember tahun data terakhir, sehingga ekspor baru tidak pernah kehilangan tanggal.
 TANGGAL_AWAL = '2025-01-01'
 TANGGAL_AKHIR = '2026-12-31'
 

@@ -178,7 +178,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Diagram Pareto Omzet Kumulatif Barang (Kolom: Omzet Kumulatif | Garis: % Kumulatif)'"
+                  "Value": "'Diagram Pareto Omzet Kumulatif Barang, Perkiraan (Kolom: Omzet Kumulatif | Garis: % Kumulatif)'"
                 }
               }
             },

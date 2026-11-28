@@ -28,7 +28,7 @@
               },
               "queryRef": "_Measures.Omzet Kumulatif",
               "nativeQueryRef": "Omzet Kumulatif",
-              "displayName": "Total Omzet Kumulatif Barang"
+              "displayName": "Omzet Kumulatif Barang (Perkiraan)"
             }
           ]
         }

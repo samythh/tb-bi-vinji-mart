@@ -19,70 +19,70 @@ table fact_persediaan_snapshot
 		dataType: int64
 		formatString: "Rp "#,0
 		lineageTag: ad830d38-5db4-5ca6-842b-b6538251b399
-		summarizeBy: average
+		summarizeBy: none
 		sourceColumn: harga_beli
 
 	column harga_jual
 		dataType: int64
 		formatString: "Rp "#,0
 		lineageTag: 9ab37b66-1538-55a1-bbc3-c6faf35d4f6a
-		summarizeBy: average
+		summarizeBy: none
 		sourceColumn: harga_jual
 
 	column stok_awal
 		dataType: int64
 		formatString: #,0
 		lineageTag: bc2d051b-7c30-51ae-8221-bdd7d0c31eb1
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: stok_awal
 
 	column stok_terjual
 		dataType: int64
 		formatString: #,0
 		lineageTag: 5a2b8947-322e-51c5-8ed5-b09e4d841574
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: stok_terjual
 
 	column stok_sisa
 		dataType: int64
 		formatString: #,0
 		lineageTag: 5a36ecd7-9d15-5cb3-b25b-9b9c67fe40ba
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: stok_sisa
 
 	column stok_gudang
 		dataType: int64
 		formatString: #,0
 		lineageTag: f0e4222d-e05f-59c4-9d0e-e3d49562147f
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: stok_gudang
 
 	column nilai_persediaan
 		dataType: int64
 		formatString: "Rp "#,0
 		lineageTag: f4436a75-6068-5eda-97bc-825d7414844d
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: nilai_persediaan
 
 	column omzet_kumulatif
 		dataType: int64
 		formatString: "Rp "#,0
 		lineageTag: c59b6526-3dab-54ae-9410-86ac8f945d2c
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: omzet_kumulatif
 
 	column margin_persen
 		dataType: double
 		formatString: 0.00"%"
 		lineageTag: 73b32d30-f9d0-57b7-b3c5-cd88d5ab1ac5
-		summarizeBy: average
+		summarizeBy: none
 		sourceColumn: margin_persen
 
 	column umur_hari
 		dataType: int64
 		formatString: #,0
 		lineageTag: e3199189-ca3e-5056-8d39-01ddbccd0a29
-		summarizeBy: average
+		summarizeBy: none
 		sourceColumn: umur_hari
 
 	column flag_dead_stock
@@ -113,6 +113,12 @@ table fact_persediaan_snapshot
 		dataType: dateTime
 		formatString: dd MMM yyyy
 		lineageTag: ef1b12a5-9f34-5c8f-9d36-6f935351313e
+		summarizeBy: none
+
+	/// TRUE untuk baris dari tanggal ekspor terbaru; dipakai sebagai filter tabel barang.
+	column is_snapshot_terakhir = (fact_persediaan_snapshot[id_tanggal_snapshot] = MAX(fact_persediaan_snapshot[id_tanggal_snapshot]))
+		dataType: boolean
+		lineageTag: d2c55379-720e-5f85-b7e0-eed17660594e
 		summarizeBy: none
 
 	partition fact_persediaan_snapshot = m

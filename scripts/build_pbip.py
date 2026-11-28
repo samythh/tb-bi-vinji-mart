@@ -443,70 +443,70 @@ table fact_persediaan_snapshot
 \t\tdataType: int64
 \t\tformatString: "Rp "#,0
 \t\tlineageTag: {uid('col_fps_hbeli')}
-\t\tsummarizeBy: average
+\t\tsummarizeBy: none
 \t\tsourceColumn: harga_beli
 
 \tcolumn harga_jual
 \t\tdataType: int64
 \t\tformatString: "Rp "#,0
 \t\tlineageTag: {uid('col_fps_hjual')}
-\t\tsummarizeBy: average
+\t\tsummarizeBy: none
 \t\tsourceColumn: harga_jual
 
 \tcolumn stok_awal
 \t\tdataType: int64
 \t\tformatString: #,0
 \t\tlineageTag: {uid('col_fps_sawal')}
-\t\tsummarizeBy: sum
+\t\tsummarizeBy: none
 \t\tsourceColumn: stok_awal
 
 \tcolumn stok_terjual
 \t\tdataType: int64
 \t\tformatString: #,0
 \t\tlineageTag: {uid('col_fps_sterjual')}
-\t\tsummarizeBy: sum
+\t\tsummarizeBy: none
 \t\tsourceColumn: stok_terjual
 
 \tcolumn stok_sisa
 \t\tdataType: int64
 \t\tformatString: #,0
 \t\tlineageTag: {uid('col_fps_ssisa')}
-\t\tsummarizeBy: sum
+\t\tsummarizeBy: none
 \t\tsourceColumn: stok_sisa
 
 \tcolumn stok_gudang
 \t\tdataType: int64
 \t\tformatString: #,0
 \t\tlineageTag: {uid('col_fps_sgudang')}
-\t\tsummarizeBy: sum
+\t\tsummarizeBy: none
 \t\tsourceColumn: stok_gudang
 
 \tcolumn nilai_persediaan
 \t\tdataType: int64
 \t\tformatString: "Rp "#,0
 \t\tlineageTag: {uid('col_fps_nilai')}
-\t\tsummarizeBy: sum
+\t\tsummarizeBy: none
 \t\tsourceColumn: nilai_persediaan
 
 \tcolumn omzet_kumulatif
 \t\tdataType: int64
 \t\tformatString: "Rp "#,0
 \t\tlineageTag: {uid('col_fps_omzetkum')}
-\t\tsummarizeBy: sum
+\t\tsummarizeBy: none
 \t\tsourceColumn: omzet_kumulatif
 
 \tcolumn margin_persen
 \t\tdataType: double
 \t\tformatString: 0.00"%"
 \t\tlineageTag: {uid('col_fps_margin')}
-\t\tsummarizeBy: average
+\t\tsummarizeBy: none
 \t\tsourceColumn: margin_persen
 
 \tcolumn umur_hari
 \t\tdataType: int64
 \t\tformatString: #,0
 \t\tlineageTag: {uid('col_fps_umur')}
-\t\tsummarizeBy: average
+\t\tsummarizeBy: none
 \t\tsourceColumn: umur_hari
 
 \tcolumn flag_dead_stock
@@ -537,6 +537,12 @@ table fact_persediaan_snapshot
 \t\tdataType: dateTime
 \t\tformatString: dd MMM yyyy
 \t\tlineageTag: {uid('col_fps_tglsnap')}
+\t\tsummarizeBy: none
+
+\t/// TRUE untuk baris dari tanggal ekspor terbaru; dipakai sebagai filter tabel barang.
+\tcolumn is_snapshot_terakhir = (fact_persediaan_snapshot[id_tanggal_snapshot] = MAX(fact_persediaan_snapshot[id_tanggal_snapshot]))
+\t\tdataType: boolean
+\t\tlineageTag: {uid('col_fps_snapakhir')}
 \t\tsummarizeBy: none
 
 \tpartition fact_persediaan_snapshot = m
@@ -662,16 +668,28 @@ table _Measures
 \t\tdisplayFolder: 01 Penjualan
 \t\tlineageTag: {uid('m_yoy')}
 
-\tmeasure 'Omzet Kumulatif' = SUM(fact_persediaan_snapshot[omzet_kumulatif])
+\t/// Tanggal snapshot terbaru di dalam filter yang dipilih. Fakta persediaan bersifat semi-aditif
+\t/// (Kimball): boleh dijumlahkan antarbarang, tidak boleh dijumlahkan antartanggal snapshot.
+\tmeasure 'Snapshot Aktif' = CALCULATE(MAX(fact_persediaan_snapshot[id_tanggal_snapshot]), ALLSELECTED(fact_persediaan_snapshot))
+\t\tformatString: 0
+\t\tisHidden
+\t\tdisplayFolder: 03 Persediaan
+\t\tlineageTag: {uid('m_snapaktif')}
+
+\t/// Perkiraan: harga jual terbaru x stok terjual sejak barang terdaftar, bukan omzet dari nota.
+\tmeasure 'Omzet Kumulatif' =
+\t\t\tVAR s = [Snapshot Aktif]
+\t\t\tRETURN CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s)
 \t\tformatString: "Rp "#,0
 \t\tdisplayFolder: 02 Produk & Pareto
 \t\tlineageTag: {uid('m_omzetkum')}
 
 \tmeasure 'Omzet Top 10 Barang' =
+\t\t\tVAR s = [Snapshot Aktif]
 \t\t\tVAR Peringkat =
 \t\t\t    RANKX(
 \t\t\t        ALLSELECTED(dim_barang[nama_barang]),
-\t\t\t        [Omzet Kumulatif],
+\t\t\t        CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s),
 \t\t\t        ,
 \t\t\t        DESC,
 \t\t\t        Dense
@@ -701,10 +719,11 @@ table _Measures
 \t\tlineageTag: {uid('m_pctkum')}
 
 \tmeasure 'Jumlah Barang Pareto 80%' =
+\t\t\tVAR s = [Snapshot Aktif]
 \t\t\tVAR TabelBarang =
 \t\t\t    ADDCOLUMNS(
 \t\t\t        VALUES(dim_barang[id_barang]),
-\t\t\t        "@Omzet", CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]))
+\t\t\t        "@Omzet", CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s)
 \t\t\t    )
 \t\t\tVAR TotalOmzet = SUMX(TabelBarang, [@Omzet])
 \t\t\tVAR DiBawah80 =
@@ -731,12 +750,14 @@ table _Measures
 \t\tdisplayFolder: 02 Produk & Pareto
 \t\tlineageTag: {uid('m_pareto80')}
 
-\tmeasure 'Porsi Barang Pareto 80%' = DIVIDE([Jumlah Barang Pareto 80%], COUNTROWS(fact_persediaan_snapshot), 0)
+\tmeasure 'Porsi Barang Pareto 80%' = DIVIDE([Jumlah Barang Pareto 80%], [Total Barang], 0)
 \t\tformatString: 0.0%
 \t\tdisplayFolder: 02 Produk & Pareto
 \t\tlineageTag: {uid('m_pareto80_pct')}
 
-\tmeasure 'Nilai Persediaan' = SUM(fact_persediaan_snapshot[nilai_persediaan])
+\tmeasure 'Nilai Persediaan' =
+\t\t\tVAR s = [Snapshot Aktif]
+\t\t\tRETURN CALCULATE(SUM(fact_persediaan_snapshot[nilai_persediaan]), fact_persediaan_snapshot[id_tanggal_snapshot] = s)
 \t\tformatString: "Rp "#,0
 \t\tdisplayFolder: 03 Persediaan
 \t\tlineageTag: {uid('m_persediaan')}
@@ -759,27 +780,37 @@ table _Measures
 \t\tdisplayFolder: 03 Persediaan
 \t\tlineageTag: {uid('m_doi')}
 
-\tmeasure 'Jumlah Dead Stock' = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_dead_stock] = TRUE())
+\tmeasure 'Jumlah Dead Stock' =
+\t\t\tVAR s = [Snapshot Aktif]
+\t\t\tRETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_dead_stock] = TRUE())
 \t\tformatString: #,0
 \t\tdisplayFolder: 03 Persediaan
 \t\tlineageTag: {uid('m_dead_cnt')}
 
-\tmeasure 'Modal Dead Stock' = CALCULATE([Nilai Persediaan], fact_persediaan_snapshot[flag_dead_stock] = TRUE())
+\tmeasure 'Modal Dead Stock' =
+\t\t\tVAR s = [Snapshot Aktif]
+\t\t\tRETURN CALCULATE(SUM(fact_persediaan_snapshot[nilai_persediaan]), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_dead_stock] = TRUE())
 \t\tformatString: "Rp "#,0
 \t\tdisplayFolder: 03 Persediaan
 \t\tlineageTag: {uid('m_dead_modal')}
 
-\tmeasure 'Jumlah Stok Kritis' = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_stok_kritis] = TRUE())
+\tmeasure 'Jumlah Stok Kritis' =
+\t\t\tVAR s = [Snapshot Aktif]
+\t\t\tRETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_stok_kritis] = TRUE())
 \t\tformatString: #,0
 \t\tdisplayFolder: 03 Persediaan
 \t\tlineageTag: {uid('m_kritis_cnt')}
 
-\tmeasure 'Total Barang' = COUNTROWS(fact_persediaan_snapshot)
+\tmeasure 'Total Barang' =
+\t\t\tVAR s = [Snapshot Aktif]
+\t\t\tRETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s)
 \t\tformatString: #,0
 \t\tdisplayFolder: 03 Persediaan
 \t\tlineageTag: {uid('m_total_brg')}
 
-\tmeasure 'Barang Margin <= 0' = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_harga_salah] = TRUE())
+\tmeasure 'Barang Margin <= 0' =
+\t\t\tVAR s = [Snapshot Aktif]
+\t\t\tRETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_harga_salah] = TRUE())
 \t\tformatString: #,0
 \t\tdisplayFolder: 04 Kualitas & Harga
 \t\tlineageTag: {uid('m_harga_salah')}
@@ -809,7 +840,9 @@ table _Measures
 \t\tdisplayFolder: 04 Kualitas & Harga
 \t\tlineageTag: {uid('m_gtarget')}
 
-\tmeasure 'Stok Gudang Negatif' = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_gudang_negatif] = TRUE())
+\tmeasure 'Stok Gudang Negatif' =
+\t\t\tVAR s = [Snapshot Aktif]
+\t\t\tRETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_gudang_negatif] = TRUE())
 \t\tformatString: #,0
 \t\tdisplayFolder: 04 Kualitas & Harga
 \t\tlineageTag: {uid('m_gudang_neg')}
@@ -1261,10 +1294,10 @@ def build_report():
         make_textbox(
             "p2_hdr", 0, 0, 1280, 52, 0,
             "VINJI MART — PRODUK DAN KATEGORI",
-            "Analisis Kontribusi Omzet Kumulatif, 10 Barang Teratas, Sebaran Kategori, dan Hukum Pareto 80/20",
+            "Omzet kumulatif = harga jual terbaru × stok terjual sejak barang terdaftar (perkiraan, bukan omzet nota) | 10 Barang Teratas, Kategori, Pareto 80/20",
         ),
         make_slicer("p2_slc_kat", 16, 62, 310, 90, 1, "dim_barang", "kategori", "Filter Kategori"),
-        make_kpi_card("p2_kpi_omzetkum", 338, 62, 304, 90, 2, "Omzet Kumulatif", "Total Omzet Kumulatif Barang", "#0F2942", font_size=20),
+        make_kpi_card("p2_kpi_omzetkum", 338, 62, 304, 90, 2, "Omzet Kumulatif", "Omzet Kumulatif Barang (Perkiraan)", "#0F2942", font_size=20),
         make_kpi_card("p2_kpi_pareto", 654, 62, 296, 90, 3, "Jumlah Barang Pareto 80%", "Barang Penyumbang 80% Omzet", "#1E6091", font_size=22),
         make_kpi_card("p2_kpi_paretopct", 962, 62, 302, 90, 4, "Porsi Barang Pareto 80%", "Porsi SKU Pareto 80%", "#0F766E", font_size=22),
         # Row 2: Top 10 Bar Chart + Treemap Kategori
@@ -1275,7 +1308,7 @@ def build_report():
                 "Category": {"projections": [col_proj("dim_barang", "nama_barang", "Nama Barang")]},
                 "Y": {"projections": [meas_proj("_Measures", "Omzet Top 10 Barang", "Omzet Kumulatif")]},
             },
-            title="10 Barang Teratas Berdasarkan Omzet Kumulatif",
+            title="10 Barang Teratas Berdasarkan Omzet Kumulatif (Perkiraan)",
             sort=[{"field": meas_field("_Measures", "Omzet Top 10 Barang"), "direction": "Descending"}],
             objects={"labels": [{"properties": {"show": lit("true")}}]},
         ),
@@ -1286,7 +1319,7 @@ def build_report():
                 "Group": {"projections": [col_proj("dim_barang", "kategori", "Kategori")]},
                 "Values": {"projections": [meas_proj("_Measures", "Omzet Kumulatif")]},
             },
-            title="Treemap Kontribusi Omzet Kumulatif per Kategori",
+            title="Treemap Kontribusi Omzet Kumulatif (Perkiraan) per Kategori",
             objects={"labels": [{"properties": {"show": lit("true")}}]},
         ),
         # Row 3: Diagram Pareto (Combo Column + Cumulative % Line)
@@ -1298,7 +1331,7 @@ def build_report():
                 "Y": {"projections": [meas_proj("_Measures", "Omzet Kumulatif")]},
                 "Y2": {"projections": [meas_proj("_Measures", "% Kumulatif")]},
             },
-            title="Diagram Pareto Omzet Kumulatif Barang (Kolom: Omzet Kumulatif | Garis: % Kumulatif)",
+            title="Diagram Pareto Omzet Kumulatif Barang, Perkiraan (Kolom: Omzet Kumulatif | Garis: % Kumulatif)",
             sort=[{"field": meas_field("_Measures", "Omzet Kumulatif"), "direction": "Descending"}],
         ),
     ]
@@ -1411,7 +1444,8 @@ def build_report():
             },
             title="Daftar Barang dengan Harga Jual ≤ Harga Beli (Margin ≤ 0%) — Prioritas Koreksi Harga",
             sort=[{"field": col_field("fact_persediaan_snapshot", "stok_terjual"), "direction": "Descending"}],
-            filter_config=bool_true_filter("p4_harga", "fact_persediaan_snapshot", "flag_harga_salah"),
+            filter_config={"filters": bool_true_filter("p4_harga", "fact_persediaan_snapshot", "flag_harga_salah")["filters"]
+                           + bool_true_filter("p4_snap", "fact_persediaan_snapshot", "is_snapshot_terakhir")["filters"]},
         ),
     ]
 

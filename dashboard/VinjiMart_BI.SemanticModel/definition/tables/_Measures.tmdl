@@ -106,16 +106,28 @@ table _Measures
 		displayFolder: 01 Penjualan
 		lineageTag: 3629f32a-4bff-59d8-b057-d30c0cb5c8b8
 
-	measure 'Omzet Kumulatif' = SUM(fact_persediaan_snapshot[omzet_kumulatif])
+	/// Tanggal snapshot terbaru di dalam filter yang dipilih. Fakta persediaan bersifat semi-aditif
+	/// (Kimball): boleh dijumlahkan antarbarang, tidak boleh dijumlahkan antartanggal snapshot.
+	measure 'Snapshot Aktif' = CALCULATE(MAX(fact_persediaan_snapshot[id_tanggal_snapshot]), ALLSELECTED(fact_persediaan_snapshot))
+		formatString: 0
+		isHidden
+		displayFolder: 03 Persediaan
+		lineageTag: be820ac8-137c-5b1d-aa6d-242bdae2b413
+
+	/// Perkiraan: harga jual terbaru x stok terjual sejak barang terdaftar, bukan omzet dari nota.
+	measure 'Omzet Kumulatif' =
+			VAR s = [Snapshot Aktif]
+			RETURN CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s)
 		formatString: "Rp "#,0
 		displayFolder: 02 Produk & Pareto
 		lineageTag: a664580b-680d-5cba-a842-6864f99330e4
 
 	measure 'Omzet Top 10 Barang' =
+			VAR s = [Snapshot Aktif]
 			VAR Peringkat =
 			    RANKX(
 			        ALLSELECTED(dim_barang[nama_barang]),
-			        [Omzet Kumulatif],
+			        CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s),
 			        ,
 			        DESC,
 			        Dense
@@ -145,10 +157,11 @@ table _Measures
 		lineageTag: 3c65eeba-b65f-5141-9feb-d55424baff37
 
 	measure 'Jumlah Barang Pareto 80%' =
+			VAR s = [Snapshot Aktif]
 			VAR TabelBarang =
 			    ADDCOLUMNS(
 			        VALUES(dim_barang[id_barang]),
-			        "@Omzet", CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]))
+			        "@Omzet", CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s)
 			    )
 			VAR TotalOmzet = SUMX(TabelBarang, [@Omzet])
 			VAR DiBawah80 =
@@ -175,12 +188,14 @@ table _Measures
 		displayFolder: 02 Produk & Pareto
 		lineageTag: d2e76759-4d42-520d-b9a9-a871060b2bb7
 
-	measure 'Porsi Barang Pareto 80%' = DIVIDE([Jumlah Barang Pareto 80%], COUNTROWS(fact_persediaan_snapshot), 0)
+	measure 'Porsi Barang Pareto 80%' = DIVIDE([Jumlah Barang Pareto 80%], [Total Barang], 0)
 		formatString: 0.0%
 		displayFolder: 02 Produk & Pareto
 		lineageTag: c01daddd-4c47-58d2-b8f7-da5994f3504a
 
-	measure 'Nilai Persediaan' = SUM(fact_persediaan_snapshot[nilai_persediaan])
+	measure 'Nilai Persediaan' =
+			VAR s = [Snapshot Aktif]
+			RETURN CALCULATE(SUM(fact_persediaan_snapshot[nilai_persediaan]), fact_persediaan_snapshot[id_tanggal_snapshot] = s)
 		formatString: "Rp "#,0
 		displayFolder: 03 Persediaan
 		lineageTag: 6d00a37c-2d76-5a57-b31c-38ae32325bd8
@@ -203,27 +218,37 @@ table _Measures
 		displayFolder: 03 Persediaan
 		lineageTag: 7652f933-5e3d-5e56-a0f1-323a1d9ca70d
 
-	measure 'Jumlah Dead Stock' = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_dead_stock] = TRUE())
+	measure 'Jumlah Dead Stock' =
+			VAR s = [Snapshot Aktif]
+			RETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_dead_stock] = TRUE())
 		formatString: #,0
 		displayFolder: 03 Persediaan
 		lineageTag: 753f0793-ad0d-5e02-9b0b-de0757159b1c
 
-	measure 'Modal Dead Stock' = CALCULATE([Nilai Persediaan], fact_persediaan_snapshot[flag_dead_stock] = TRUE())
+	measure 'Modal Dead Stock' =
+			VAR s = [Snapshot Aktif]
+			RETURN CALCULATE(SUM(fact_persediaan_snapshot[nilai_persediaan]), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_dead_stock] = TRUE())
 		formatString: "Rp "#,0
 		displayFolder: 03 Persediaan
 		lineageTag: 1e572e8e-7ffd-58c0-ac68-2bd86a0dece5
 
-	measure 'Jumlah Stok Kritis' = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_stok_kritis] = TRUE())
+	measure 'Jumlah Stok Kritis' =
+			VAR s = [Snapshot Aktif]
+			RETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_stok_kritis] = TRUE())
 		formatString: #,0
 		displayFolder: 03 Persediaan
 		lineageTag: e04a8d2b-2ef2-504b-aede-1b9350dda39d
 
-	measure 'Total Barang' = COUNTROWS(fact_persediaan_snapshot)
+	measure 'Total Barang' =
+			VAR s = [Snapshot Aktif]
+			RETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s)
 		formatString: #,0
 		displayFolder: 03 Persediaan
 		lineageTag: 17d4348a-375e-5b16-b718-9940dd80dc66
 
-	measure 'Barang Margin <= 0' = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_harga_salah] = TRUE())
+	measure 'Barang Margin <= 0' =
+			VAR s = [Snapshot Aktif]
+			RETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_harga_salah] = TRUE())
 		formatString: #,0
 		displayFolder: 04 Kualitas & Harga
 		lineageTag: 00d87f22-1533-5d61-9274-9d108c338745
@@ -253,7 +278,9 @@ table _Measures
 		displayFolder: 04 Kualitas & Harga
 		lineageTag: 65aeda74-c9b1-5cdd-a818-fcfb251c6f41
 
-	measure 'Stok Gudang Negatif' = CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[flag_gudang_negatif] = TRUE())
+	measure 'Stok Gudang Negatif' =
+			VAR s = [Snapshot Aktif]
+			RETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_gudang_negatif] = TRUE())
 		formatString: #,0
 		displayFolder: 04 Kualitas & Harga
 		lineageTag: 3050c6a9-6ee9-5f46-9c5d-cfb50e130bc7

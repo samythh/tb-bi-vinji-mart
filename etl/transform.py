@@ -36,11 +36,19 @@ def keterangan_hari_besar(tgl):
         return 'Iduladha'
     if s in hb['tahun_baru']:
         return 'Tahun Baru'
-    return ''
+    return 'Hari Biasa'          # atribut dimensi tidak dibiarkan kosong (Kimball)
 
 
-def dim_tanggal():
-    t = pd.DataFrame({'tanggal': pd.date_range(C.TANGGAL_AWAL, C.TANGGAL_AKHIR, freq='D')})
+def rentang_tanggal(*kumpulan_tanggal):
+    """Rentang Dim_Tanggal: minimal TANGGAL_AWAL s.d. TANGGAL_AKHIR, diperluas ke tahun penuh data."""
+    semua = pd.concat([pd.Series(pd.to_datetime(x)) for x in kumpulan_tanggal], ignore_index=True)
+    awal = min(pd.Timestamp(C.TANGGAL_AWAL), pd.Timestamp(year=semua.min().year, month=1, day=1))
+    akhir = max(pd.Timestamp(C.TANGGAL_AKHIR), pd.Timestamp(year=semua.max().year, month=12, day=31))
+    return awal, akhir
+
+
+def dim_tanggal(awal=C.TANGGAL_AWAL, akhir=C.TANGGAL_AKHIR):
+    t = pd.DataFrame({'tanggal': pd.date_range(awal, akhir, freq='D')})
     t['id_tanggal'] = id_tanggal(t.tanggal)
     t['hari'] = t.tanggal.dt.dayofweek + 1                      # 1 = Senin, untuk mengurutkan nama_hari
     t['nama_hari'] = t.tanggal.dt.dayofweek.map(dict(enumerate(NAMA_HARI)))
@@ -141,6 +149,7 @@ def dim_barang(bersih):
     terbaru = semua.drop_duplicates('kode_barang', keep='last')
     d = urutan.merge(terbaru, on='kode_barang', how='left')
     d['kategori'], d['kategori_sumber'] = K.kategorikan(d)
+    d['kategori_asal'] = d.kategori_asal.fillna('Tidak Ada')      # atribut kosong diganti teks
     return d[['id_barang', 'kode_barang', 'nama_barang', 'kategori', 'kategori_sumber', 'kategori_asal',
               'satuan', 'tgl_terdaftar']]
 
@@ -174,8 +183,11 @@ def jalankan(raw_penjualan, snapshot_barang):
     fs = pd.concat([fact_persediaan(b, db) for b in bersih], ignore_index=True)
     log = pd.concat(tolak, ignore_index=True) if tolak else pd.DataFrame(columns=['tabel', 'alasan'])
     info.update(selisih_pendapatan=selisih, ditolak=len(log))
+    tgl_nota = pd.to_datetime(fp.id_tanggal.astype(str), format='%Y%m%d')
+    tgl_snap = [b.tgl_snapshot.iloc[0] for b in bersih]
+    awal, akhir = rentang_tanggal(tgl_nota, tgl_snap)
     return {
-        'dim_tanggal': dim_tanggal(),
+        'dim_tanggal': dim_tanggal(awal, akhir),
         'dim_kasir': dim_kasir(),
         'dim_barang': db,
         'fact_penjualan_nota': fp,

@@ -3,6 +3,10 @@
 -- etl/uji_data.py menjalankan semua blok dan membandingkannya dengan nilai yang dihitung
 -- langsung dari file sumber (baseline Milestone 2). Hasil yang sama dipakai untuk
 -- memvalidasi angka pada dashboard Power BI.
+--
+-- Fakta persediaan bersifat semi-aditif (Kimball): stok dan nilai persediaan boleh dijumlahkan
+-- antarbarang, tetapi tidak antartanggal snapshot. Karena itu T14-T21 selalu dibatasi pada
+-- snapshot terbaru, sama seperti measure DAX [Snapshot Aktif] di dashboard.
 
 -- T01 | Jumlah nota asli Oktober 2026
 SELECT COUNT(*) FROM mart.fact_penjualan_nota WHERE sumber_data = 'asli';
@@ -43,33 +47,35 @@ SELECT omzet FROM mart.v_penjualan_bulanan WHERE tahun_bulan = '2026-09';
 -- T13 | Growth MoM Oktober 2026 (%)
 SELECT mom_persen FROM mart.v_penjualan_bulanan WHERE tahun_bulan = '2026-10';
 
--- T14 | Nilai persediaan per 16 November 2026 (Rp)
-SELECT nilai_persediaan FROM mart.v_kpi_persediaan;
+-- T14 | Nilai persediaan snapshot terbaru, 16 November 2026 (Rp)
+SELECT nilai_persediaan FROM mart.v_kpi_persediaan
+WHERE id_tanggal_snapshot = (SELECT MAX(id_tanggal_snapshot) FROM mart.fact_persediaan_snapshot);
 
 -- T15 | Days of Inventory (hari)
-SELECT ROUND((SELECT nilai_persediaan FROM mart.v_kpi_persediaan) * 1.0
+SELECT ROUND((SELECT nilai_persediaan FROM mart.v_kpi_persediaan WHERE id_tanggal_snapshot = (SELECT MAX(id_tanggal_snapshot) FROM mart.fact_persediaan_snapshot)) * 1.0
        / (SELECT SUM(f.modal) / COUNT(DISTINCT f.id_tanggal) FROM mart.fact_penjualan_nota f JOIN mart.dim_tanggal t USING (id_tanggal) WHERE t.tahun_bulan = '2026-10'), 2);
 
 -- T16 | Jumlah dead stock
-SELECT jumlah_dead_stock FROM mart.v_kpi_persediaan;
+SELECT jumlah_dead_stock FROM mart.v_kpi_persediaan WHERE id_tanggal_snapshot = (SELECT MAX(id_tanggal_snapshot) FROM mart.fact_persediaan_snapshot);
 
 -- T17 | Modal tertahan pada dead stock (Rp)
-SELECT modal_dead_stock FROM mart.v_kpi_persediaan;
+SELECT modal_dead_stock FROM mart.v_kpi_persediaan WHERE id_tanggal_snapshot = (SELECT MAX(id_tanggal_snapshot) FROM mart.fact_persediaan_snapshot);
 
 -- T18 | Jumlah barang laris berstok kritis
-SELECT jumlah_stok_kritis FROM mart.v_kpi_persediaan;
+SELECT jumlah_stok_kritis FROM mart.v_kpi_persediaan WHERE id_tanggal_snapshot = (SELECT MAX(id_tanggal_snapshot) FROM mart.fact_persediaan_snapshot);
 
 -- T19 | Jumlah barang dengan harga jual <= harga beli
-SELECT jumlah_harga_salah FROM mart.v_kpi_persediaan;
+SELECT jumlah_harga_salah FROM mart.v_kpi_persediaan WHERE id_tanggal_snapshot = (SELECT MAX(id_tanggal_snapshot) FROM mart.fact_persediaan_snapshot);
 
 -- T20 | Jumlah barang dengan stok gudang negatif
-SELECT jumlah_gudang_negatif FROM mart.v_kpi_persediaan;
+SELECT jumlah_gudang_negatif FROM mart.v_kpi_persediaan WHERE id_tanggal_snapshot = (SELECT MAX(id_tanggal_snapshot) FROM mart.fact_persediaan_snapshot);
 
 -- T21 | Jumlah barang penyumbang 80% omzet kumulatif (Pareto)
 WITH s AS (
     SELECT SUM(omzet_kumulatif) OVER (ORDER BY omzet_kumulatif DESC, id_barang ROWS UNBOUNDED PRECEDING) AS kum,
            SUM(omzet_kumulatif) OVER () AS tot
     FROM mart.fact_persediaan_snapshot
+    WHERE id_tanggal_snapshot = (SELECT MAX(id_tanggal_snapshot) FROM mart.fact_persediaan_snapshot)
 )
 SELECT COUNT(*) FILTER (WHERE kum <= 0.8 * tot) + 1 FROM s;
 
