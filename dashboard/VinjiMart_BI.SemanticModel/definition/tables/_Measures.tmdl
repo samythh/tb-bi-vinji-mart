@@ -156,6 +156,16 @@ table _Measures
 		displayFolder: 02 Produk & Pareto
 		lineageTag: 3c65eeba-b65f-5141-9feb-d55424baff37
 
+	measure '% Kumulatif Peringkat' =
+			VAR r = MAX(dim_barang[peringkat_omzet])
+			VAR s = [Snapshot Aktif]
+			VAR Total = CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s, ALLSELECTED(dim_barang))
+			VAR Kum = CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s, ALLSELECTED(dim_barang), dim_barang[peringkat_omzet] <= r)
+			RETURN IF(NOT ISBLANK([Omzet Kumulatif]), DIVIDE(Kum, Total))
+		formatString: 0.0%
+		displayFolder: 02 Produk & Pareto
+		lineageTag: 46c3e8fe-16ef-5c4e-ab1b-e4647fdfc4ff
+
 	measure 'Jumlah Barang Pareto 80%' =
 			VAR s = [Snapshot Aktif]
 			VAR TabelBarang =

@@ -38,6 +38,15 @@ table dim_barang
 		summarizeBy: none
 		sourceColumn: kategori_asal
 
+	/// Peringkat omzet kumulatif (perkiraan) pada snapshot terbaru; sumbu X diagram Pareto.
+	column peringkat_omzet =
+			VAR s = MAX(fact_persediaan_snapshot[id_tanggal_snapshot])
+			RETURN RANKX(ALL(dim_barang), CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s), , DESC, Skip)
+		dataType: int64
+		formatString: #,0
+		lineageTag: 1d0808ca-0d0e-55e9-ad50-2abefd2eb3d4
+		summarizeBy: none
+
 	column satuan
 		dataType: string
 		lineageTag: ea3231d3-28a2-5bbf-86db-df1855bc7c19

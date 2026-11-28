@@ -3,9 +3,9 @@
   "name": "93ff60e850c25cd3883f",
   "position": {
     "x": 16,
-    "y": 442,
+    "y": 482,
     "z": 7,
-    "height": 264,
+    "height": 224,
     "width": 1248,
     "tabOrder": 7
   },
@@ -23,12 +23,12 @@
                       "Entity": "dim_barang"
                     }
                   },
-                  "Property": "nama_barang"
+                  "Property": "peringkat_omzet"
                 }
               },
-              "queryRef": "dim_barang.nama_barang",
-              "nativeQueryRef": "nama_barang",
-              "displayName": "Nama Barang"
+              "queryRef": "dim_barang.peringkat_omzet",
+              "nativeQueryRef": "peringkat_omzet",
+              "displayName": "Peringkat Barang"
             }
           ]
         },
@@ -60,11 +60,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "% Kumulatif"
+                  "Property": "% Kumulatif Peringkat"
                 }
               },
-              "queryRef": "_Measures.% Kumulatif",
-              "nativeQueryRef": "% Kumulatif"
+              "queryRef": "_Measures.% Kumulatif Peringkat",
+              "nativeQueryRef": "% Kumulatif Peringkat",
+              "displayName": "% Kumulatif"
             }
           ]
         }
@@ -73,22 +74,36 @@
         "sort": [
           {
             "field": {
-              "Measure": {
+              "Column": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "_Measures"
+                    "Entity": "dim_barang"
                   }
                 },
-                "Property": "Omzet Kumulatif"
+                "Property": "peringkat_omzet"
               }
             },
-            "direction": "Descending"
+            "direction": "Ascending"
           }
         ],
         "isDefaultSort": false
       }
     },
-    "objects": {},
+    "objects": {
+      "categoryAxis": [
+        {
+          "properties": {
+            "axisType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Scalar'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "visualContainerObjects": {
       "background": [
         {
@@ -178,7 +193,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Diagram Pareto Omzet Kumulatif Barang, Perkiraan (Kolom: Omzet Kumulatif | Garis: % Kumulatif)'"
+                  "Value": "'Diagram Pareto Omzet Kumulatif (Perkiraan) per Peringkat Barang (Kolom: Omzet | Garis: % Kumulatif)'"
                 }
               }
             },

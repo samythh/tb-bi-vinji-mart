@@ -22,7 +22,7 @@
                     "value": "VINJI MART — KONTROL HARGA DAN KUALITAS DATA",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "16pt",
+                      "fontSize": "15pt",
                       "fontWeight": "bold",
                       "color": "#FFFFFF"
                     }
@@ -35,7 +35,7 @@
                     "value": "Audit Barang Margin ≤ 0%, Kelengkapan Kategorisasi ETL, dan Deteksi Anomali Stok Gudang Negatif",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "9.5pt",
+                      "fontSize": "8.5pt",
                       "color": "#CBD5E1"
                     }
                   }

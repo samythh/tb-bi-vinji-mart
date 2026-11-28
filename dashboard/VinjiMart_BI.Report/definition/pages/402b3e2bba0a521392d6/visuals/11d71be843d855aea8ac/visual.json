@@ -28,7 +28,7 @@
               },
               "queryRef": "_Measures.Growth YoY",
               "nativeQueryRef": "Growth YoY",
-              "displayName": "Growth YoY (Bulan Akhir)"
+              "displayName": "Growth YoY"
             }
           ]
         }

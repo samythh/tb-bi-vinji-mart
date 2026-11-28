@@ -26,17 +26,17 @@ Folder ini memuat proyek Power BI Desktop (**PBIP**, format **TMDL** + **PBIR**)
 |---|---|---|---|
 | `dim_tanggal` | Dimensi waktu (730 baris, 2025–2026; ETL memperluas otomatis ke tahun penuh data terbaru) | 1 → * `fact_penjualan_nota[id_tanggal]`<br>1 → * `fact_persediaan_snapshot[id_tanggal_snapshot]` | Ditandai sebagai **Date Table** (`dataCategory: Time`, `isKey: tanggal`); `nama_hari` diurutkan oleh `hari`, `nama_bulan` diurutkan oleh `bulan`. |
 | `dim_kasir` | Dimensi peran akun (2 baris: `Kasir`, `Admin`) | 1 → * `fact_penjualan_nota[id_kasir]` | Dua akun kasir digabung menjadi peran `Kasir`. |
-| `dim_barang` | Dimensi produk (2.421 baris, SCD Type 1) | 1 → * `fact_persediaan_snapshot[id_barang]` | Kategori terisi 93,8% (2.254 aturan + 16 manual). |
+| `dim_barang` | Dimensi produk (2.421 baris, SCD Type 1) | 1 → * `fact_persediaan_snapshot[id_barang]` | Kategori terisi 93,8% (2.254 aturan + 16 manual). Kolom terhitung `peringkat_omzet` (peringkat omzet kumulatif pada snapshot terbaru) menjadi sumbu X kontinu diagram Pareto. |
 | `fact_penjualan_nota` | Fakta transaksi per nota (25.935 baris) | * → 1 `dim_tanggal`, `dim_kasir` | Ditambah kolom terhitung `kelompok_nilai_nota` & `urutan_kelompok_nilai` untuk histogram 5 rentang nilai nota. |
 | `fact_persediaan_snapshot` | Fakta snapshot persediaan (2.421 baris, 16 Nov 2026) | * → 1 `dim_barang`, `dim_tanggal` | Ditambah kolom terhitung `tanggal_snapshot = RELATED(dim_tanggal[tanggal])` untuk slicer tanggal snapshot dan `is_snapshot_terakhir` untuk filter tabel halaman 4. Fakta **semi-aditif**: semua kolom angka `summarizeBy: none`, measure selalu memakai satu snapshot (`[Snapshot Aktif]`). |
-| `_Measures` | Tabel khusus seluruh measure DAX (32 measure, termasuk `Snapshot Aktif` yang disembunyikan) | — | Dikelompokkan dalam 4 folder: `01 Penjualan`, `02 Produk & Pareto`, `03 Persediaan`, `04 Kualitas & Harga`. |
+| `_Measures` | Tabel khusus seluruh measure DAX (33 measure, termasuk `Snapshot Aktif` yang disembunyikan) | — | Dikelompokkan dalam 4 folder: `01 Penjualan`, `02 Produk & Pareto`, `03 Persediaan`, `04 Kualitas & Harga`. |
 
 ## Daftar 4 Halaman Dashboard (Sesuai Tabel 4.17 Milestone 3)
 
 | Halaman | Visual | Measure Utama | Slicer |
 |---|---|---|---|
 | **1. Ringkasan Penjualan** | 7 Kartu KPI; grafik garis omzet bulanan (`asli` vs `sintetis`); histogram nilai nota (5 rentang); kolom rata-rata nota per hari (Senin–Minggu); kolom rata-rata nota per minggu ke- (1–5) | `Total Omzet`, `Laba Kotor`, `Margin %`, `Jumlah Nota`, `AOV`, `Growth MoM`, `Growth YoY`, `Nota per Hari` | `tahun_bulan`, `sumber_data`, `peran` |
-| **2. Produk dan Kategori** | 3 Kartu KPI; grafik batang 10 barang teratas; treemap kategori; diagram Pareto (kolom `Omzet Kumulatif` + garis `% Kumulatif`) | `Omzet Kumulatif`, `Omzet Top 10 Barang`, `% Kumulatif`, `Jumlah Barang Pareto 80%`, `Porsi Barang Pareto 80%` | `kategori` |
+| **2. Produk dan Kategori** | 3 Kartu KPI; grafik batang 10 barang teratas; treemap kategori; diagram Pareto per `peringkat_omzet` (kolom `Omzet Kumulatif` + garis `% Kumulatif Peringkat`) | `Omzet Kumulatif`, `Omzet Top 10 Barang`, `% Kumulatif`, `Jumlah Barang Pareto 80%`, `Porsi Barang Pareto 80%` | `kategori` |
 | **3. Persediaan** | 5 Kartu KPI; tabel *Dead Stock* (`flag_dead_stock = TRUE`); tabel *Stok Kritis* (`flag_stok_kritis = TRUE`) | `Nilai Persediaan`, `Days of Inventory`, `Jumlah Dead Stock`, `Modal Dead Stock`, `Jumlah Stok Kritis` | `kategori`, `tanggal_snapshot` |
 | **4. Kontrol Harga dan Kualitas** | Gauge kelengkapan kategori (target 95%); kartu `Barang Margin <= 0`; kartu `Stok Gudang Negatif`; tabel 63 barang dengan `flag_harga_salah = TRUE` dan `is_snapshot_terakhir = TRUE` | `Kelengkapan Kategori %`, `Barang Margin <= 0`, `Stok Gudang Negatif` | `kategori`, `kategori_sumber` |
 
@@ -166,6 +166,13 @@ RETURN
     IF(TotalOmzet > 0, MIN(DiBawah80 + 1, COUNTROWS(TabelBarang)), 0)
 
 Porsi Barang Pareto 80% = DIVIDE([Jumlah Barang Pareto 80%], [Total Barang], 0)
+
+% Kumulatif Peringkat =
+VAR r = MAX(dim_barang[peringkat_omzet])
+VAR s = [Snapshot Aktif]
+VAR Total = CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s, ALLSELECTED(dim_barang))
+VAR Kum = CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s, ALLSELECTED(dim_barang), dim_barang[peringkat_omzet] <= r)
+RETURN IF(NOT ISBLANK([Omzet Kumulatif]), DIVIDE(Kum, Total))
 ```
 
 ### 03 Persediaan

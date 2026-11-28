@@ -23,13 +23,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "etl"))
 
+import lib  # noqa: E402
 from lib import Builder, set_cover, finalize, baris_utuh, rp, num, pct  # noqa: E402
+from docx.shared import Cm  # noqa: E402
 from metrics import M  # noqa: E402
 import config as C  # noqa: E402
 
 FIG = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(HERE).parent / "gambar"
 OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(HERE).parent / "docs" / "Milestone-4-Implementation-Insight.docx"
-TANGGAL = sys.argv[3] if len(sys.argv) > 3 else "25 November 2026"
+TANGGAL = sys.argv[3] if len(sys.argv) > 3 else "29 November 2026"
+# margin format dosen: kiri 4 cm, kanan/atas/bawah 3 cm -> lebar isi A4 = 21 - 7 = 14 cm
+lib.TOTAL_W = 7937          # 14 cm dalam satuan dxa (1 cm = 567 dxa)
+LEBAR_GAMBAR = 14.0
 BASE = Path(HERE).parent / "templates" / "template_m1.docx"
 PROYEK = (
     "Implementasi Business Intelligence melalui Dashboard untuk Visualisasi dan "
@@ -44,6 +49,8 @@ dbar = pd.read_csv(ST / "dim_barang.csv", dtype={"kode_barang": str})
 fpj = pd.read_csv(ST / "fact_penjualan_nota.csv", dtype={"no_nota": str})
 fps = pd.read_csv(ST / "fact_persediaan_snapshot.csv")
 uji = pd.read_csv(C.ROOT / "docs" / "hasil_pengujian.csv")
+uji_pbi_csv = C.ROOT / "docs" / "hasil_pengujian_dashboard.csv"
+uji_pbi = pd.read_csv(uji_pbi_csv).set_index("kode") if uji_pbi_csv.exists() else None
 
 pj = fpj.merge(dtgl, on="id_tanggal").merge(dkas, on="id_kasir")
 brg = fps.merge(dbar, on="id_barang")
@@ -114,6 +121,14 @@ set_cover(
     lembar="A-4",
 )
 B = Builder(d)
+TIM = [("Sheva Ramadhan", "2411523020", "Ketua"), ("Luthfi Harisna Mufti", "2411523019", "Anggota"),
+       ("Mikail Samyth Habibillah", "2411523016", "Anggota"), ("Muhammad Shiddiq Maihendra", "2411523035", "Anggota")]
+for row, (nama, nim, peran) in zip(d.tables[0].rows[1:], TIM):
+    for cell, val in zip(row.cells[1:4], (nama, nim, peran)):
+        par = cell.paragraphs[0]
+        par.runs[0].text = val
+        for r in par.runs[1:]:
+            r._r.getparent().remove(r._r)
 
 # ================================================================== 4.4 IMPLEMENTATION
 B.h(2, "4.4 Implementation")
@@ -122,8 +137,19 @@ B.p(
     "dan rancangan dashboard pada Milestone 3 menjadi sistem Business Intelligence yang dapat dijalankan "
     "dan digunakan secara langsung oleh Vinji Mart. Implementasi mencakup penyiapan infrastruktur teknis lokal "
     "(Docker PostgreSQL, Python, dan Power BI Desktop), eksekusi proses ETL dari data mentah hingga data mart "
-    "skema bintang, pembangunan dashboard interaktif empat halaman beserta 31 measure DAX, analisis mendalam atas "
+    "skema bintang, pembangunan dashboard interaktif empat halaman beserta 33 measure DAX, analisis mendalam atas "
     "seluruh temuan visualisasi, serta pengujian validasi angka antara data sumber, query basis data, dan dashboard."
+)
+B.p(
+    "Sebelum implementasi, rancangan Milestone 3 diaudit kembali terhadap teknik pemodelan dimensional Kimball "
+    "(Kimball & Ross, 2013). Hasilnya, empat penyempurnaan diterapkan: (1) measure DAX dan query pengujian persediaan "
+    "dibatasi pada satu tanggal snapshot karena fakta persediaan bersifat semi-aditif; (2) atribut dimensi yang kosong "
+    "diganti teks, yaitu \"Hari Biasa\" pada hari_besar dan \"Tidak Ada\" pada kategori_asal, agar tidak muncul nilai "
+    "(Blank) pada slicer; (3) rentang dim_tanggal diperluas otomatis sampai 31 Desember tahun data terakhir sehingga "
+    "ekspor tahun berikutnya tidak kehilangan tanggal; dan (4) omzet kumulatif diberi label \"Perkiraan\" karena "
+    "dihitung dari harga jual terbaru × stok terjual, bukan dari nota. Kunci asing pada kedua tabel fakta tetap wajib "
+    "terisi (NOT NULL dan REFERENCES); baris yang tidak valid ditolak oleh ETL dan dicatat di log_penolakan.csv "
+    "(0 baris pada data saat ini), sehingga baris default \"Tidak Diketahui\" pada dimensi belum diperlukan."
 )
 
 # ------------------------------------------------------------------ 4.4.1 Infrastruktur Teknis
@@ -156,8 +182,8 @@ B.table(
         ["Sistem Operasi", "Windows 11 Home Single Language 64-bit", "Lingkungan host pengembangan dan visualisasi Power BI Desktop"],
         ["Container Runtime", "Docker Desktop 29.6.2 (docker-compose.yml)", "Menjalankan layanan PostgreSQL 16 terisolasi di port 5433"],
         ["DBMS Data Mart", "PostgreSQL 16.16 (image postgres:16-alpine)", "Menyimpan skema mart (3 tabel dimensi, 2 tabel fakta, 3 view)"],
-        ["Tools ETL & Uji", "Python 3.13.3 (pandas, numpy, scipy, psycopg2)", "Extract, transform, standardisasi kategori, load COPY, dan 24 uji otomatis"],
-        ["Tools Dashboard", "Microsoft Power BI Desktop 2.159.1231.0", "Koneksi Import Mode ke PostgreSQL, model semantik TMDL, DAX, dan visual 4 halaman"],
+        ["Tools ETL & Uji", "Python 3.13.3 (pandas 3.0, numpy 2.4, scipy 1.17, psycopg2 2.9)", "Extract, transform, standardisasi kategori, load COPY, dan 24 uji otomatis"],
+        ["Tools Dashboard", "Microsoft Power BI Desktop 2.160.1151.0 (Microsoft Store)", "Koneksi Import Mode ke PostgreSQL, model semantik TMDL, DAX, dan visual 4 halaman"],
         ["Kontrol Versi", "Git & GitHub (samythh/tb-bi-vinji-mart)", "Pengelolaan kode ETL, DDL SQL, dataset teranonimisasi, dan dokumen milestone"],
     ],
     [1700, 3100, 3506],
@@ -189,26 +215,29 @@ B.ol([
     "kategori_aturan.csv, dan 151 barang sisanya sebagai Belum Dikategorikan) sehingga kelengkapan kategori naik "
     "dari 18,0% menjadi 93,8%. Selain itu dihitung nilai_persediaan = max(stok_sisa, 0) × harga_beli, "
     "omzet_kumulatif = harga_jual × stok_terjual, margin_persen, umur_hari, dan empat flag analitik "
-    "(flag_dead_stock, flag_harga_salah, flag_stok_kritis, flag_gudang_negatif).",
+    "(flag_dead_stock, flag_harga_salah, flag_stok_kritis, flag_gudang_negatif). Atribut dimensi yang kosong diisi "
+    "teks (\"Hari Biasa\" sebanyak 663 tanggal dan \"Tidak Ada\" pada 1.986 barang), dan rentang dim_tanggal "
+    "ditentukan dari tanggal data paling awal dan paling akhir (saat ini 1 Januari 2025–31 Desember 2026, 730 baris).",
     "**Tahap Staging & Load (etl/run_etl.py & etl/load.py):** Lima tabel hasil transformasi dan log_penolakan.csv "
     "ditulis terlebih dahulu ke data/staging/ agar mudah diaudit. Selanjutnya load.py mengeksekusi sql/01_schema.sql, "
     "memuat dimensi lalu fakta ke skema mart PostgreSQL (localhost:5433/vinjimart) memakai PostgreSQL COPY dalam "
     "satu transaksi atomik, lalu membangun tiga view analitik (sql/02_views.sql). Seluruh pipeline selesai dalam "
-    "**4,8 detik**.",
+    "sekitar **3 detik** (3,1 detik pada eksekusi Gambar 4.1).",
 ])
 
 B.p(
-    "Gambar 4.1 menampilkan tangkapan eksekusi nyata pipeline ETL (python etl/run_etl.py) dan pengujian otomatis "
-    "basis data (python etl/uji_data.py) pada terminal PowerShell. Seluruh 5 tabel termuat utuh (dim_tanggal 730 baris, "
+    "Gambar 4.1 menampilkan keluaran terminal eksekusi pipeline ETL (python etl/run_etl.py) dan pengujian otomatis "
+    "basis data (python etl/uji_data.py) pada 28 November 2026. Keluaran disimpan apa adanya di "
+    "docs/log_eksekusi_etl.txt, lalu digambar ulang tanpa penyuntingan. Seluruh 5 tabel termuat utuh (dim_tanggal 730 baris, "
     "dim_kasir 2 baris, dim_barang 2.421 baris, fact_penjualan_nota 25.935 baris, dan fact_persediaan_snapshot 2.421 "
     "baris) dengan 0 baris ditolak serta 24/24 pengujian berstatus Sesuai."
 )
-B.fig(str(FIG / "m4_etl_eksekusi.png"), "Gambar 4.1 Tangkapan Eksekusi Pipeline ETL (run_etl.py) dan Pengujian 24/24 (uji_data.py)", width_cm=15.8)
+B.fig(str(FIG / "m4_etl_eksekusi.png"), "Gambar 4.1 Keluaran Eksekusi Pipeline ETL (run_etl.py) dan Pengujian 24/24 (uji_data.py)", width_cm=LEBAR_GAMBAR)
 
 # ------------------------------------------------------------------ 4.4.3 Implementasi Dashboard
 B.h(3, "4.4.3 Implementasi Dashboard")
 B.p(
-    "Dashboard BI Vinji Mart dibangun menggunakan **Power BI Desktop 2.159** dengan format proyek terstruktur "
+    "Dashboard BI Vinji Mart dibangun menggunakan **Power BI Desktop 2.160** dengan format proyek terstruktur "
     "**PBIP (TMDL + PBIR)** pada folder dashboard/VinjiMart_BI.pbip serta diekspor menjadi berkas tunggal "
     "dashboard/VinjiMart_BI.pbix. Data diambil dari data mart PostgreSQL (localhost:5433, basis data vinjimart, "
     "skema mart) melalui konektor native PostgreSQL dalam **Import Mode**, sehingga seluruh 25.935 baris penjualan "
@@ -220,11 +249,23 @@ B.p(
     "Milestone 3: dim_tanggal (ditandai sebagai **Date Table** pada kolom tanggal dengan dataCategory: Time agar "
     "fungsi time intelligence DATEADD dan SAMEPERIODLASTYEAR berjalan akurat melewati kunci pengganti id_tanggal) "
     "terhubung satu-ke-banyak ke fact_penjualan_nota dan fact_persediaan_snapshot; dim_kasir terhubung ke "
-    "fact_penjualan_nota; serta dim_barang terhubung ke fact_persediaan_snapshot. Dua kolom terhitung ditambahkan "
-    "pada tabel fakta (kelompok_nilai_nota beserta urutan_kelompok_nilai pada fact_penjualan_nota untuk histogram "
-    "5 rentang nilai nota, serta tanggal_snapshot pada fact_persediaan_snapshot untuk slicer tanggal snapshot). "
-    "Seluruh **31 measure DAX** dikumpulkan secara rapi di tabel khusus _Measures yang terbagi menjadi 4 folder "
+    "fact_penjualan_nota; serta dim_barang terhubung ke fact_persediaan_snapshot. Lima kolom terhitung ditambahkan: "
+    "kelompok_nilai_nota dan urutan_kelompok_nilai pada fact_penjualan_nota untuk histogram 5 rentang nilai nota; "
+    "tanggal_snapshot dan is_snapshot_terakhir pada fact_persediaan_snapshot untuk slicer tanggal snapshot dan "
+    "penyaring tabel barang; serta peringkat_omzet pada dim_barang sebagai sumbu diagram Pareto. Seluruh "
+    "**33 measure DAX** (32 tampil dan 1 measure bantu "
+    "Snapshot Aktif yang disembunyikan) dikumpulkan di tabel khusus _Measures yang terbagi menjadi 4 folder "
     "(01 Penjualan, 02 Produk & Pareto, 03 Persediaan, dan 04 Kualitas & Harga), seperti dirangkum pada Tabel 4.3."
+)
+B.p(
+    "Fact_persediaan_snapshot adalah *periodic snapshot fact table* yang bersifat **semi-aditif** (Kimball & Ross, "
+    "2013): stok, nilai persediaan, dan omzet kumulatif boleh dijumlahkan antarbarang, tetapi tidak boleh dijumlahkan "
+    "antartanggal snapshot. Karena itu setiap measure persediaan dihitung pada satu snapshot, yaitu snapshot terbaru "
+    "di dalam filter yang dipilih, melalui measure Snapshot Aktif = CALCULATE(MAX(id_tanggal_snapshot), "
+    "ALLSELECTED(fact_persediaan_snapshot)). Agregasi otomatis kolom angka pada tabel ini juga dimatikan "
+    "(summarizeBy: none). Aturan ini diuji dengan menambahkan sementara salinan ekspor barang bertanggal "
+    "1 November 2026: tanpa aturan tersebut nilai persediaan terhitung dua kali lipat (Rp 127.948.464) dan barang "
+    "Pareto menjadi 1.012, sedangkan dengan aturan tersebut hasilnya tetap Rp 63.974.232 dan 506 barang."
 )
 
 B.cap("Tabel 4.3 Ringkasan Measure DAX Utama pada Tabel _Measures")
@@ -234,10 +275,10 @@ B.table(
         ["01 Penjualan", "Total Omzet, Laba Kotor, Margin %", "SUM(total), SUM(laba_kotor), DIVIDE([Laba Kotor], [Total Omzet])", f"{rp(omz_okt)}; {rp(lab_okt)}; {pct(mrg_okt, 2)} (Okt)"],
         ["01 Penjualan", "Jumlah Nota, AOV, Nota per Hari", "SUM(jumlah_nota), DIVIDE(Omzet, Nota), DIVIDE(Nota, DISTINCTCOUNT(id_tanggal))", f"{num(n_okt)}; {rp(aov_okt)}; 48,6/hari (Okt)"],
         ["01 Penjualan", "Growth MoM & Growth YoY", "Perbandingan bulan aktif terhadap DATEADD(-1, MONTH) & SAMEPERIODLASTYEAR()", f"+{pct(mom_okt, 2)} MoM; +{pct(yoy_okt, 2)} YoY"],
-        ["02 Produk", "Omzet Kumulatif & Top 10 Barang", "SUM(omzet_kumulatif) & RANKX(ALLSELECTED(nama_barang), ..., DESC) ≤ 10", f"{rp(tot_omz_kum)} (Top 10: {pct(top10_pct, 1)})"],
+        ["02 Produk", "Omzet Kumulatif (perkiraan) & Top 10 Barang", "SUM(omzet_kumulatif) pada Snapshot Aktif & RANKX(ALLSELECTED(nama_barang), ..., DESC) ≤ 10", f"{rp(tot_omz_kum)} (Top 10: {pct(top10_pct, 1)})"],
         ["02 Produk", "% Kumulatif & Barang Pareto 80%", "WINDOW(1, ABS, 0, REL, ORDERBY DESC) & hitung SKU hingga kumulatif ≤ 80%", "506 barang (20,9% dari 2.421)"],
-        ["03 Persediaan", "Nilai Persediaan & Days of Inventory", "SUM(nilai_persediaan) & DIVIDE([Nilai Persediaan], [HPP Harian Asli])", f"{rp(nilai_pers)}; {num(M['doi'], 2)} hari"],
-        ["03 Persediaan", "Dead Stock & Stok Kritis", "CALCULATE dengan flag_dead_stock = TRUE & flag_stok_kritis = TRUE", f"161 dead ({rp(dead_modal)}); 197 kritis"],
+        ["03 Persediaan", "Nilai Persediaan & Days of Inventory", "SUM(nilai_persediaan) pada Snapshot Aktif & DIVIDE([Nilai Persediaan], [HPP Harian Asli])", f"{rp(nilai_pers)}; {num(M['doi'], 2)} hari"],
+        ["03 Persediaan", "Dead Stock & Stok Kritis", "CALCULATE pada Snapshot Aktif dengan flag_dead_stock = TRUE & flag_stok_kritis = TRUE", f"161 dead ({rp(dead_modal)}); 197 kritis"],
         ["04 Kualitas", "Barang Margin ≤ 0, Kelengkapan %, Gudang Negatif", "CALCULATE flag_harga_salah, rasio kategori_sumber <> 'belum', flag_gudang_negatif", f"63 barang; {pct(kelengkapan, 1)}; 2.036 barang"],
     ],
     [1350, 1950, 2900, 2106],
@@ -262,19 +303,20 @@ B.p(
     "(membedakan seri asli dan sintetis), histogram Distribusi Nilai Nota pada 5 kelompok nilai transaksi, "
     "grafik kolom Rata-Rata Nota per Hari (Senin–Minggu), dan grafik kolom Rata-Rata Nota per Minggu Ke- (1–5)."
 )
-B.fig(f1, "Gambar 4.2 Implementasi Halaman 1 Dashboard: Ringkasan Penjualan", width_cm=15.8)
+B.fig(f1, "Gambar 4.2 Implementasi Halaman 1 Dashboard: Ringkasan Penjualan", width_cm=LEBAR_GAMBAR)
 
 # --- Halaman 2
 f2, live2 = pick_fig("pbi_hal2.png", "m4_hal2_produk_pareto.png")
 B.p(
     "**Halaman 2 — Produk dan Kategori** (Gambar 4.3) dirancang untuk mengidentifikasi produk penggerak utama omzet "
     "dan struktur portofolio kategori barang. Halaman ini menyediakan slicer Kategori (dim_barang[kategori]) di kiri atas "
-    "bersama 3 kartu KPI (Total Omzet Kumulatif sebesar Rp 338.730.491, Jumlah Barang Pareto 80% sebanyak 506 barang, "
+    "bersama 3 kartu KPI (Omzet Kumulatif Barang (Perkiraan) sebesar Rp 338.730.491, Jumlah Barang Pareto 80% sebanyak 506 barang, "
     "dan Porsi SKU Pareto 80% sebesar 20,9%). Di bawahnya terdapat grafik batang horizontal Top 10 Barang Teratas "
     "(otomatis berubah sesuai kategori yang dipilih pada slicer), Treemap sebaran omzet per kategori, serta Diagram Pareto "
-    "kombinasi batang dan garis % Kumulatif untuk melihat konsentrasi kontribusi produk."
+    "kombinasi batang dan garis % Kumulatif. Sumbu X diagram Pareto adalah peringkat barang (1 sampai 2.421, sumbu "
+    "kontinu), sehingga seluruh kurva kumulatif sampai 100% terlihat dalam satu layar tanpa digulir."
 )
-B.fig(f2, "Gambar 4.3 Implementasi Halaman 2 Dashboard: Produk dan Kategori", width_cm=15.8)
+B.fig(f2, "Gambar 4.3 Implementasi Halaman 2 Dashboard: Produk dan Kategori", width_cm=LEBAR_GAMBAR)
 
 # --- Halaman 3
 f3, live3 = pick_fig("pbi_hal3.png", "m4_hal3_persediaan.png")
@@ -287,7 +329,7 @@ B.p(
     "program obral/bundling, serta tabel Daftar Barang Laris Berstok Kritis yang diurutkan dari omzet kumulatif tertinggi "
     "sebagai daftar belanja ulang (restock) prioritas."
 )
-B.fig(f3, "Gambar 4.4 Implementasi Halaman 3 Dashboard: Persediaan dan Risiko Stok", width_cm=15.8)
+B.fig(f3, "Gambar 4.4 Implementasi Halaman 3 Dashboard: Persediaan dan Risiko Stok", width_cm=LEBAR_GAMBAR)
 
 # --- Halaman 4
 f4, live4 = pick_fig("pbi_hal4.png", "m4_hal4_kualitas_harga.png")
@@ -298,9 +340,10 @@ B.p(
     "(63 barang), dan kartu KPI Jumlah Barang Stok Gudang Negatif (2.036 barang). Bagian bawah memuat tabel rinci seluruh "
     "63 barang bermargin ≤ 0% lengkap dengan kode, nama barang, kategori, harga beli, harga jual, persentase margin, "
     "dan stok terjual—diurutkan dari volume terjual tertinggi agar barang berisiko kebocoran laba terbesar langsung "
-    "tertangani."
+    "tertangani. Karena tabel ini tidak memuat measure, tabel disaring eksplisit ke snapshot terbaru "
+    "(is_snapshot_terakhir = TRUE)."
 )
-B.fig(f4, "Gambar 4.5 Implementasi Halaman 4 Dashboard: Kontrol Harga dan Kualitas Data", width_cm=15.8)
+B.fig(f4, "Gambar 4.5 Implementasi Halaman 4 Dashboard: Kontrol Harga dan Kualitas Data", width_cm=LEBAR_GAMBAR)
 
 # ================================================================== 4.5 ANALISIS VISUALISASI DATA
 B.h(2, "4.5 Analisis Visualisasi Data")
@@ -315,24 +358,31 @@ B.p(
     "**1. Kinerja KPI Utama (Oktober 2026 Asli & Akumulasi 22 Bulan):** Pada data asli Oktober 2026, Vinji Mart "
     f"membukukan total omzet sebesar **{rp(omz_okt)}** dari **{num(n_okt)} nota** (rata-rata 48,6 nota/hari, "
     f"puncak 79 nota/hari), modal **{rp(mod_okt)}**, dan laba kotor **{rp(lab_okt)}** dengan margin kotor "
-    f"**{pct(mrg_okt, 2)}** serta rata-rata nilai transaksi (AOV) **{rp(aov_okt)}**. Margin kotor 14,47% tergolong "
-    "sehat untuk skala minimarket ritel lokal yang porsi penjualannya banyak disumbang rokok dan kebutuhan harian. "
+    f"**{pct(mrg_okt, 2)}** serta rata-rata nilai transaksi (AOV) **{rp(aov_okt)}**. Angka-angka Oktober 2026 ini "
+    "menjadi acuan awal (baseline) untuk dibandingkan dengan bulan-bulan berikutnya. "
     f"Jika dilihat pada horizon penuh 22 bulan (Januari 2025–Oktober 2026, termasuk data sintetis validasi tren), "
     f"akumulasi penjualan mencapai **{rp(omz_all)}** dari **{num(n_all)} nota** dengan laba kotor **{rp(lab_all)}** "
-    f"(margin stabil di **{pct(mrg_all, 2)}**, AOV **{rp(aov_all)}**). Ditemukan **3 nota rugi** pada Oktober 2026 "
-    "(44 nota pada keseluruhan data) yang berkaitan langsung dengan kesalahan pengaturan harga jual di bawah modal."
+    f"(margin **{pct(mrg_all, 2)}**, AOV **{rp(aov_all)}**). Ditemukan **3 nota rugi** pada data asli Oktober 2026 "
+    "(dan 41 nota pada data sintetis yang mengikuti pola data asli). Nota rugi kemungkinan berkaitan dengan barang "
+    "yang harga jualnya di bawah harga beli (subbab 4.5.4), tetapi ekspor penjualan DiaTa Kasir tidak memuat rincian "
+    "barang per nota sehingga dugaan ini belum dapat dipastikan."
 )
 B.p(
     "**2. Pola Tren Bulanan, Harian, dan Mingguan:** Grafik garis bulanan memperlihatkan kemampuan dashboard "
     "melacak pertumbuhan jangka panjang dan efek musiman. Omzet Oktober 2026 (Rp 25,12 juta) tumbuh **+11,04% MoM** "
-    "dibanding September 2026 (Rp 22,62 juta) dan **+29,60% YoY** dibanding Oktober 2025 (Rp 19,38 juta). Pada seri "
+    "dibanding September 2026 (Rp 22,62 juta) dan **+29,60% YoY** dibanding Oktober 2025 (Rp 19,38 juta). Karena "
+    "September 2026 dan Oktober 2025 merupakan data sintetis, kedua angka pertumbuhan ini menggambarkan asumsi "
+    "generator data, bukan pertumbuhan yang terukur. Pada seri "
     "sintetis yang memodelkan kalender hari besar, terlihat lonjakan konsumsi selama Ramadan (Maret 2025 +33,54% MoM; "
-    "Maret 2026 +15,07% MoM) dan penurunan tajam saat penutupan Idulfitri (April 2025 −19,33% MoM)—pola ini berguna "
-    "sebagai simulasi kesiapan stok musiman ketika data asli multi-bulan mulai terkumpul. Secara intra-bulan pada "
+    "Maret 2026 +15,07% MoM) dan penurunan tajam saat penutupan Idulfitri (April 2025 −19,33% MoM). Pola ini berasal "
+    "dari faktor hari besar yang dimasukkan ke generator (Ramadan ×1,08, tujuh hari jelang Lebaran ×1,20, toko tutup "
+    "dua hari Idulfitri), sehingga hanya berfungsi sebagai simulasi kesiapan stok musiman sampai data asli multi-bulan "
+    "terkumpul, bukan temuan perilaku pelanggan. Secara intra-bulan pada "
     "Oktober 2026, kunjungan memuncak pada **Minggu ke-1 (53,9 nota/hari)** dan **Minggu ke-5 (51,7 nota/hari)** "
-    "seiring siklus gajian awal dan akhir bulan, lalu melandai di Minggu ke-3 (45,9 nota/hari) dan Minggu ke-4 "
-    "(45,3 nota/hari). Berdasarkan hari, **Selasa (53,8 nota/hari)** dan **Minggu (51,8 nota/hari)** merupakan hari "
-    "teramai, sedangkan **Sabtu (44,0 nota/hari)** paling rendah."
+    "lalu melandai di Minggu ke-3 (45,9 nota/hari) dan Minggu ke-4 (45,3 nota/hari). Pola awal dan akhir bulan ini "
+    "mungkin berkaitan dengan waktu gajian, tetapi baru teramati pada satu bulan data asli sehingga perlu dikonfirmasi "
+    "dengan data bulan berikutnya. Berdasarkan hari, **Selasa (53,8 nota/hari)** dan **Minggu (51,8 nota/hari)** "
+    "merupakan hari teramai, sedangkan **Sabtu (44,0 nota/hari)** paling rendah."
 )
 B.p(
     "**3. Distribusi Nilai Nota & Peran Kasir:** Histogram nilai nota mengungkap pola transaksi ritel yang sangat "
@@ -343,8 +393,8 @@ B.p(
     "transaksi**, tetapi menyumbang **58,41% total omzet** (Rp 14,67 juta). Temuan ini membuka peluang besar "
     "strategi *cross-selling* dan paket *bundling* di dekat kasir untuk menaikkan transaksi kecil ke rentang "
     "Rp 15.000–30.000. Dari sisi operasional kasir, akun peran **Kasir** memproses 1.486 nota (98,6% transaksi, "
-    "AOV Rp 16.663), sedangkan **Admin** hanya 21 nota (1,4%, AOV Rp 16.952), menandakan pemisahan tugas transaksi "
-    "harian sudah berjalan baik."
+    "AOV Rp 16.663), sedangkan **Admin** hanya 21 nota (1,4%, AOV Rp 16.952). Artinya, transaksi harian hampir "
+    "seluruhnya dilayani akun kasir, dan akun Admin hanya sesekali dipakai untuk transaksi."
 )
 
 # 4.5.2
@@ -356,7 +406,7 @@ B.p(
     "dan *SURYA 16* (Rp 6,04 juta; 159 bungkus). Satu-satunya produk non-rokok di 10 besar adalah **AQUA 1,5 L** "
     "di peringkat ke-4 (Rp 5,30 juta) sekaligus produk dengan volume penjualan unit tertinggi di antara Top 10 "
     "(**883 botol**). Sepuluh produk teratas sendiri menyumbang **Rp 52,19 juta (15,41%)** dari total omzet kumulatif "
-    "seluruh 2.421 barang (Rp 338,73 juta). Kurva Pareto menegaskan berlakunya prinsip 80/20 secara presisi: hanya "
+    "seluruh 2.421 barang (Rp 338,73 juta, perkiraan). Kurva Pareto memperlihatkan pola yang sangat dekat dengan prinsip 80/20: hanya "
     "**506 barang (20,9% dari total SKU)** yang menghasilkan **80% omzet kumulatif toko**, sementara 1.915 barang "
     "sisanya (79,1% SKU) hanya memperebutkan 20% omzet."
 )
@@ -365,7 +415,7 @@ B.p(
     "nilai persediaan (Tabel 4.4) menyingkap ketimpangan alokasi modal kerja yang sangat penting bagi pemilik toko. "
     "Kategori **Rokok** (29,82% omzet) dan **Minuman** (18,42% omzet) bersama **Makanan Ringan** (9,63%) dan "
     "**Es Krim & Makanan Beku** (7,99%) menyumbang **65,86% omzet kumulatif**, padahal modal stok yang terikat di "
-    "keempatnya hanya **30,83%** dari total nilai persediaan—perputaran uangnya sangat cepat. Kontrasnya, kategori "
+    "keempatnya hanya **30,84%** dari total nilai persediaan—perputaran uangnya jauh lebih cepat. Kontrasnya, kategori "
     "**Perawatan Diri** mengikat modal terbesar di seluruh toko (**Rp 12,45 juta atau 19,46% total persediaan** pada "
     "346 SKU), tetapi hanya menghasilkan **4,97% omzet** dan menyimpan 24 item *dead stock*. Pola serupa terjadi pada "
     "**Kebutuhan Bayi** (6,03% modal vs 2,17% omzet) dan **Belum Dikategorikan** (10,81% modal vs 1,78% omzet). "
@@ -397,8 +447,10 @@ B.p(
     "**1. Nilai Aset Persediaan dan Days of Inventory (DOI):** Per snapshot 16 November 2026, modal yang tertahan "
     f"di rak dan persediaan mencapai **{rp(nilai_pers)}**. Dengan rata-rata HPP/modal harian data asli Oktober 2026 "
     f"sebesar **{rp(M['hpp_hari'])}/hari**, diperoleh **Days of Inventory (DOI) sebesar {num(M['doi'], 2)} hari** "
-    "(±3 bulan). Bagi minimarket ritel kebutuhan harian yang idealnya memiliki DOI 30–45 hari, angka 92,31 hari "
-    "menunjukkan kelebihan stok (*overstock*) pada kategori lambat laku yang menghambat likuiditas kas toko."
+    "(±3 bulan): dengan laju penjualan Oktober 2026, persediaan yang ada cukup untuk sekitar tiga bulan. Belum ada "
+    "target DOI dari pemilik maupun data pembanding dari minimarket sejenis, sehingga angka ini dipakai sebagai "
+    "baseline; DOI yang turun pada snapshot berikutnya menandakan modal berputar lebih cepat. Tabel 4.4 menunjukkan "
+    "modal paling banyak tertahan pada kategori yang lambat laku, terutama Perawatan Diri."
 )
 B.p(
     "**2. Analisis Dead Stock (161 Barang, Modal Rp 7,86 Juta):** Sebanyak **161 barang** tercatat belum pernah terjual "
@@ -429,11 +481,13 @@ B.p(
     "pada kategori Roti & Kue**, khususnya lini produk *Sari Roti* bervolume tinggi: *SARI ROTI SANDWICH COKLAT* "
     "(terjual **408 pcs**, harga beli = jual = Rp 6.000), *SARI ROTI KLASIK CHOCO BUN* (116 pcs, Rp 4.500), "
     "*SARI ROTI SANDWICH KEJU* (92 pcs, Rp 6.000), dan *SARI ROTI KLASIK CHOCO CHEESE BUN* (79 pcs, Rp 4.500). "
-    "Kondisi ini mengindikasikan harga beli pada DiaTa Kasir belum dipotong rabat/margin konsinyasi pemasok, atau harga "
-    "jual belum diberi markup. Pada kelompok 8 barang rugi, ditemukan anomali kesalahan input harga satuan vs pak, "
+    "Kemungkinan penyebabnya adalah harga beli di DiaTa Kasir belum memperhitungkan rabat atau sistem titip jual "
+    "(konsinyasi) dari pemasok, atau harga jual belum diberi markup; penyebab pastinya perlu dikonfirmasi ke pemilik. "
+    "Pada kelompok 8 barang rugi terdapat selisih harga yang sangat besar yang mengarah pada kemungkinan salah input "
+    "harga satuan dan harga per pak, "
     "misalnya *YUPI STRAWBERY KISS* (harga beli Rp 3.649, harga jual Rp 500, margin −629,8%, terjual 23 pcs) dan "
-    "*BUSA CUCI PIRING* (harga beli Rp 6.000, jual Rp 3.000, margin −100%, terjual 22 pcs). Perbaikan segera pada "
-    "63 SKU ini menjadi sumber pengembalian laba tercepat sebagaimana dihitung dalam proyeksi ROI Milestone 1."
+    "*BUSA CUCI PIRING* (harga beli Rp 6.000, jual Rp 3.000, margin −100%, terjual 22 pcs). Memperbaiki harga 63 "
+    "barang ini adalah langkah berbiaya paling kecil untuk menghentikan kebocoran laba."
 )
 B.p(
     "**2. Kelengkapan Kategori & Anomali Stok Gudang Negatif:** Gauge kelengkapan kategori memperlihatkan lonjakan "
@@ -442,9 +496,10 @@ B.p(
     f"kunci + {num(kat_manual)} koreksi manual, ketepatan 94% pada dua sampel uji 100 barang), hampir mencapai target "
     f"95% dan tinggal menyisakan **{kat_belum} barang (6,2%)** untuk dilengkapi secara manual. Sementara itu, kartu "
     f"**Stok Gudang Negatif** menyoroti bahwa **{num(gudang_neg)} dari 2.421 barang ({pct(gudang_neg_pct, 1)})** "
-    "memiliki saldo gudang negatif. Angka ini bukan berarti barang hilang, melainkan bukti sistemik bahwa SOP "
-    "pencatatan perpindahan stok dari gudang ke rak pajangan di DiaTa Kasir belum dijalankan—kasir memotong penjualan "
-    "tanpa input transfer gudang. Temuan ini memberi dasar kuat bagi pemilik untuk menyederhanakan alur stok di POS "
+    "memiliki saldo gudang negatif. Proporsi sebesar ini lebih mungkin menandakan bahwa fitur stok gudang di "
+    "DiaTa Kasir tidak dipakai secara konsisten (penjualan memotong stok gudang tanpa pencatatan barang masuk atau "
+    "pemindahan ke rak) daripada kehilangan barang; dugaan ini perlu dikonfirmasi ke pemilik. Temuan ini dapat menjadi "
+    "dasar bagi pemilik untuk menyederhanakan alur stok di POS "
     "(menonaktifkan pemisahan gudang jika tidak dipakai, atau mewajibkan input stok masuk gudang saat barang datang)."
 )
 
@@ -459,7 +514,7 @@ B.table(
     ["Kebutuhan Bisnis (M2)", "Halaman & Visual", "Temuan Kunci Data", "Rekomendasi Aksi Operasional"],
     [
         ["Pantau omzet, laba, margin, tren MoM/YoY", "Hal. 1: 7 KPI Card & Grafik Garis Bulanan", "Omzet Okt Rp 25,12 Jt (+11,04% MoM), margin 14,47%, AOV Rp 16.667", "Tetapkan target omzet bulanan & ekspor CSV penjualan rutin tiap akhir pekan"],
-        ["Pola waktu ramai & struktur keranjang belanja", "Hal. 1: Kolom Hari, Minggu Ke-, Histogram Nota", "Ramai Minggu ke-1 (53,9/hari) & Selasa/Minggu; 51,2% nota ≤ Rp 10 Rb", "Siapkan stok penuh menjelang gajian (akhir/awal bulan) & bundling kasir Rp 15–25 Rb"],
+        ["Pola waktu ramai & struktur keranjang belanja", "Hal. 1: Kolom Hari, Minggu Ke-, Histogram Nota", "Ramai Minggu ke-1 (53,9/hari) & Selasa/Minggu; 51,2% nota ≤ Rp 10 Rb", "Tambah stok untuk minggu ke-1 & ke-5 (konfirmasi dengan data bulan berikutnya) & bundling kasir Rp 15–25 Rb"],
         ["Identifikasi produk inti & alokasi kategori", "Hal. 2: Top 10, Treemap Kategori, Pareto", "506 SKU (20,9%) = 80% omzet; Perawatan Diri 19,5% modal tapi 5,0% omzet", "Prioritaskan ruang rak & modal ke 506 SKU Pareto; rem belanja ulang Perawatan Diri"],
         ["Tekan DOI, cairkan dead stock, cegah stockout", "Hal. 3: KPI Persediaan, Tabel Dead Stock & Kritis", "DOI 92,31 hari; 161 dead stock (Rp 7,86 Jt); 197 stok kritis (3 Top 10 Rokok)", "Restock segera Top 10 Rokok kritis (Lucky Strike sisa 0); obral/retur MamyPoko & dead stock"],
         ["Cegah kebocoran margin & perbaiki kualitas POS", "Hal. 4: Gauge Kategori, Kartu Gudang, Tabel Margin ≤ 0", "63 barang margin ≤ 0 (30 Sari Roti + 8 rugi); 84,1% stok gudang negatif", "Audit harga beli/jual 63 SKU di DiaTa Kasir; lengkapi 151 kategori; benahi SOP stok gudang"],
@@ -474,9 +529,10 @@ B.p(
     "Pengujian dilakukan untuk menjamin konsistensi dan akurasi data secara menyeluruh dari hulu hingga hilir melalui "
     "perbandingan tiga lapis: (1) **Nilai Sumber Data** yang dihitung langsung dari berkas CSV mentah (data/raw/ dan "
     "data/sintetis/) tanpa melalui ETL, (2) **Hasil Query Data Mart** yang dieksekusi oleh python etl/uji_data.py "
-    "terhadap 24 query pada sql/03_pengujian.sql di PostgreSQL, dan (3) **Nilai Measure Dashboard Power BI** pada "
-    "tabel _Measures (T01–T21) serta pemeriksaan integritas referensial dan keunikan kunci (T22–T24). "
-    "Seluruh **24 dari 24 kasus uji (100%)** dinyatakan **Sesuai** tanpa selisih (toleransi ≤ 0,01), seperti "
+    "terhadap 24 query pada sql/03_pengujian.sql di PostgreSQL, dan (3) **Nilai Measure Dashboard Power BI** yang "
+    "diambil dengan query DAX langsung ke model Power BI Desktop sesudah Refresh (scripts/uji_dashboard.ps1, T01–T21). "
+    "T22–T24 merupakan pemeriksaan integritas referensial dan keunikan kunci di basis data. Seluruh **24 dari 24 query "
+    "SQL** dan **21 dari 21 measure dashboard** dinyatakan **Sesuai** tanpa selisih (toleransi ≤ 0,01), seperti "
     "dirinci pada Tabel 4.6."
 )
 
@@ -524,20 +580,33 @@ for _, r in uji.iterrows():
     k = r["kode"]
     qval = fmt_uji(k, float(r["hasil_query"]))
     sval = fmt_uji(k, float(r["nilai_sumber"]))
-    uji_rows.append([k, r["pengujian"], PBI_MAP.get(k, "—"), sval, qval, r["status"]])
+    if uji_pbi is not None and k in uji_pbi.index:
+        dval = fmt_uji(k, float(uji_pbi.loc[k, "nilai_dashboard"]))
+        status = "Sesuai" if r["status"] == "Sesuai" and uji_pbi.loc[k, "status"] == "Sesuai" else "TIDAK SESUAI"
+    else:
+        dval, status = "—", r["status"]
+    uji_rows.append([k, r["pengujian"], PBI_MAP.get(k, "—"), sval, qval, dval, status])
 
 B.cap("Tabel 4.6 Hasil Pengujian Validasi Sumber Data, Query PostgreSQL, dan Dashboard Power BI (24/24 Sesuai)")
 B.table(
-    ["Kode", "Kasus Pengujian", "Acuan Dashboard / DB", "Sumber", "Query & DAX", "Status"],
+    ["Kode", "Kasus Pengujian", "Acuan Dashboard / DB", "Sumber", "Query SQL", "DAX", "Status"],
     uji_rows,
-    [550, 2350, 2000, 1250, 1300, 856],
+    [520, 2000, 1750, 1250, 1250, 1250, 800],
     sz=15,
 )
 B.p(
-    "Selain validasi angka, pengujian fungsional pada Power BI Desktop mengonfirmasi bahwa seluruh 6 tabel model "
-    "semantik (dim_tanggal, dim_kasir, dim_barang, fact_penjualan_nota, fact_persediaan_snapshot, dan _Measures), "
-    "4 relasi star schema, 3 kolom terhitung, dan 31 measure DAX berhasil dikompilasi oleh mesin Analysis Services "
-    "(VertiPaq) dengan 0 galat, serta seluruh 53 berkas definisi PBIP/PBIR lulus validasi skema JSON resmi Microsoft."
+    "Selain validasi angka, model Power BI diperiksa dengan fungsi INFO.MEASURES(): ke-33 measure DAX terbaca tanpa "
+    "galat. Jumlah baris tabel aksi juga dicocokkan dengan kartu KPI-nya, yaitu tabel Dead Stock 161 baris, tabel "
+    "Stok Kritis 197 baris, dan tabel Margin ≤ 0 sebanyak 63 baris. Pengujian dua snapshot pada subbab 4.4.3 "
+    "memastikan aturan semi-aditif berjalan pada query SQL."
+)
+
+# ================================================================== DAFTAR PUSTAKA
+B.h(2, "DAFTAR PUSTAKA")
+B.p(
+    "Kimball, R., & Ross, M. (2013). *The Data Warehouse Toolkit: The Definitive Guide to Dimensional Modeling* "
+    "(3rd ed.). Indianapolis: John Wiley & Sons.",
+    indent=False,
 )
 
 # ================================================================== LAMPIRAN
@@ -555,7 +624,7 @@ B.code(
 ├── dashboard/                              # Proyek & berkas dashboard Power BI (4 halaman)
 │   ├── VinjiMart_BI.pbip                   # Titik masuk Power BI Project (PBIP)
 │   ├── VinjiMart_BI.pbix                   # Berkas tunggal Power BI Desktop (mode Import)
-│   ├── VinjiMart_BI.SemanticModel/         # Model semantik TMDL (6 tabel, 4 relasi, 31 DAX)
+│   ├── VinjiMart_BI.SemanticModel/         # Model semantik TMDL (6 tabel, 4 relasi, 33 DAX)
 │   ├── VinjiMart_BI.Report/                # Definisi laporan PBIR (4 halaman + tema kustom)
 │   └── README_DASHBOARD.md                 # Panduan Refresh PostgreSQL & daftar lengkap DAX
 ├── data/
@@ -574,13 +643,14 @@ B.code(
 │   ├── 01_schema.sql                       # DDL Star Schema (3 dimensi, 2 fakta, constraint)
 │   ├── 02_views.sql                        # View analitik (harian, bulanan MoM/YoY, KPI stok)
 │   └── 03_pengujian.sql                    # 24 query SQL pengujian validasi data mart
-├── docs/                                   # Dokumen Milestone 1–4 (DOCX/PDF) & hasil_pengujian.csv
+├── docs/                                   # Dokumen Milestone 1–4, hasil pengujian SQL & DAX, log ETL
 ├── gambar/                                 # Diagram arsitektur, star schema, ETL, & tangkapan M4
-├── scripts/                                # Skrip pembangun dokumen (m1–m4.py), grafik, & PBIP
+├── scripts/                                # Pembangun dokumen, grafik, PBIP, & uji_dashboard.ps1
 ├── templates/                              # Template sampul & gaya dokumen Word
 ├── docker-compose.yml                      # Definisi container PostgreSQL 16 (port 5433)
 ├── requirements.txt                        # Daftar pustaka Python proyek
-└── README.md                               # Panduan instalasi & eksekusi lengkap"""
+└── README.md                               # Panduan instalasi & eksekusi lengkap""",
+    sz=13,
 )
 
 # Lampiran B
@@ -594,13 +664,13 @@ B.cap("Tabel 4.7 Daftar Library dan Dependensi Sistem BI Vinji Mart")
 B.table(
     ["Kategori", "Pustaka / Software", "Versi Minimum / Terpasang", "Kegunaan"],
     [
-        ["ETL & Pengolahan Data", "pandas", ">= 2.2 (terpasang 2.x/3.x)", "Extract CSV, pembersihan, transformasi dimensi & fakta"],
+        ["ETL & Pengolahan Data", "pandas", ">= 2.2 (terpasang 3.0.2)", "Extract CSV, pembersihan, transformasi dimensi & fakta"],
         ["Komputasi Numerik", "numpy", ">= 2.0", "Operasi vektorisasi dan generator data sintetis"],
         ["Validasi Statistik", "scipy", ">= 1.13", "Uji Kolmogorov-Smirnov validasi data sintetis vs asli"],
         ["Konektor Database", "psycopg2-binary", ">= 2.9", "Koneksi Python ke PostgreSQL & pemuatan COPY"],
         ["Visualisasi & Laporan", "matplotlib, python-docx, pypdf", "matplotlib>=3.9; python-docx>=1.1; pypdf>=4.0", "Pembangkitan grafik analitik & dokumen Milestone 1–4"],
         ["Database & Container", "Docker Desktop + postgres:16-alpine", "Docker 29.6.2 / PostgreSQL 16.16", "Menjalankan data mart skema mart pada localhost:5433"],
-        ["Dashboard BI", "Microsoft Power BI Desktop", "2.159.1231.0 (64-bit)", "Menjalankan VinjiMart_BI.pbip / VinjiMart_BI.pbix"],
+        ["Dashboard BI", "Microsoft Power BI Desktop", "2.160.1151.0 (64-bit, Microsoft Store)", "Menjalankan VinjiMart_BI.pbip / VinjiMart_BI.pbix"],
     ],
     [1650, 2100, 1950, 2606],
     sz=17,
@@ -637,6 +707,10 @@ B.p(
 
 baris_utuh(d)
 finalize(d)
+for sec in d.sections:
+    sec.left_margin, sec.right_margin, sec.top_margin, sec.bottom_margin = Cm(4), Cm(3), Cm(3), Cm(3)
+if not all([live1, live2, live3, live4]):
+    print("PERINGATAN: gambar/pbi_hal1..4.png belum lengkap; Gambar 4.2-4.5 masih memakai pratinjau matplotlib.")
 OUT.parent.mkdir(parents=True, exist_ok=True)
 d.save(str(OUT))
 print(f"Saved Milestone 4 DOCX: {OUT} (live PBI screenshots used: {all([live1, live2, live3, live4])})")

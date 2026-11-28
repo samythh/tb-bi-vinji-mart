@@ -69,7 +69,7 @@ database
         def_dir / "model.tmdl",
         """
 model Model
-\tculture: en-US
+\tculture: id-ID
 \tdefaultPowerBIDataSourceVersion: powerBI_V3
 \tsourceQueryCulture: en-US
 \tdataAccessOptions
@@ -293,6 +293,15 @@ table dim_barang
 \t\tlineageTag: {uid('col_db_katasal')}
 \t\tsummarizeBy: none
 \t\tsourceColumn: kategori_asal
+
+\t/// Peringkat omzet kumulatif (perkiraan) pada snapshot terbaru; sumbu X diagram Pareto.
+\tcolumn peringkat_omzet =
+\t\t\tVAR s = MAX(fact_persediaan_snapshot[id_tanggal_snapshot])
+\t\t\tRETURN RANKX(ALL(dim_barang), CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s), , DESC, Skip)
+\t\tdataType: int64
+\t\tformatString: #,0
+\t\tlineageTag: {uid('col_db_peringkat')}
+\t\tsummarizeBy: none
 
 \tcolumn satuan
 \t\tdataType: string
@@ -718,6 +727,16 @@ table _Measures
 \t\tdisplayFolder: 02 Produk & Pareto
 \t\tlineageTag: {uid('m_pctkum')}
 
+\tmeasure '% Kumulatif Peringkat' =
+\t\t\tVAR r = MAX(dim_barang[peringkat_omzet])
+\t\t\tVAR s = [Snapshot Aktif]
+\t\t\tVAR Total = CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s, ALLSELECTED(dim_barang))
+\t\t\tVAR Kum = CALCULATE(SUM(fact_persediaan_snapshot[omzet_kumulatif]), fact_persediaan_snapshot[id_tanggal_snapshot] = s, ALLSELECTED(dim_barang), dim_barang[peringkat_omzet] <= r)
+\t\t\tRETURN IF(NOT ISBLANK([Omzet Kumulatif]), DIVIDE(Kum, Total))
+\t\tformatString: 0.0%
+\t\tdisplayFolder: 02 Produk & Pareto
+\t\tlineageTag: {uid('m_pctkum_rank')}
+
 \tmeasure 'Jumlah Barang Pareto 80%' =
 \t\t\tVAR s = [Snapshot Aktif]
 \t\t\tVAR TabelBarang =
@@ -973,7 +992,7 @@ def bool_true_filter(name_key: str, entity: str, prop: str) -> dict:
 
 def make_textbox(vkey: str, x, y, w, h, z, title_text: str, subtitle_text: str = "",
                  bg: str = "#0F2942", title_color: str = "#FFFFFF", sub_color: str = "#CBD5E1",
-                 title_size: str = "16pt", sub_size: str = "9.5pt", border: bool = False) -> dict:
+                 title_size: str = "15pt", sub_size: str = "8.5pt", border: bool = False) -> dict:
     paragraphs = [
         {
             "textRuns": [
@@ -1238,8 +1257,8 @@ def build_report():
         make_kpi_card("p1_kpi_margin", 416, 126, 152, 96, 7, "Margin %", "Margin Kotor", "#1E6091", font_size=20),
         make_kpi_card("p1_kpi_nota", 578, 126, 156, 96, 8, "Jumlah Nota", "Jumlah Nota", "#0F2942", font_size=20),
         make_kpi_card("p1_kpi_aov", 744, 126, 166, 96, 9, "AOV", "Rata-Rata Nota (AOV)", "#1E6091", font_size=18),
-        make_kpi_card("p1_kpi_mom", 920, 126, 166, 96, 10, "Growth MoM", "Growth MoM (Bulan Akhir)", "#0F766E", font_size=20),
-        make_kpi_card("p1_kpi_yoy", 1096, 126, 168, 96, 11, "Growth YoY", "Growth YoY (Bulan Akhir)", "#0F766E", font_size=20),
+        make_kpi_card("p1_kpi_mom", 920, 126, 166, 96, 10, "Growth MoM", "Growth MoM", "#0F766E", font_size=20),
+        make_kpi_card("p1_kpi_yoy", 1096, 126, 168, 96, 11, "Growth YoY", "Growth YoY", "#0F766E", font_size=20),
         # Row 2: Line chart Omzet Bulanan + Histogram Nilai Nota
         make_visual(
             "p1_line_omzet", 16, 234, 756, 234, 12,
@@ -1302,7 +1321,7 @@ def build_report():
         make_kpi_card("p2_kpi_paretopct", 962, 62, 302, 90, 4, "Porsi Barang Pareto 80%", "Porsi SKU Pareto 80%", "#0F766E", font_size=22),
         # Row 2: Top 10 Bar Chart + Treemap Kategori
         make_visual(
-            "p2_bar_top10", 16, 164, 618, 266, 5,
+            "p2_bar_top10", 16, 164, 618, 306, 5,
             "clusteredBarChart",
             {
                 "Category": {"projections": [col_proj("dim_barang", "nama_barang", "Nama Barang")]},
@@ -1310,10 +1329,14 @@ def build_report():
             },
             title="10 Barang Teratas Berdasarkan Omzet Kumulatif (Perkiraan)",
             sort=[{"field": meas_field("_Measures", "Omzet Top 10 Barang"), "direction": "Descending"}],
-            objects={"labels": [{"properties": {"show": lit("true")}}]},
+            objects={
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8D")}}],
+                "categoryAxis": [{"properties": {"fontSize": lit("8D"), "showAxisTitle": lit("false")}}],
+                "valueAxis": [{"properties": {"showAxisTitle": lit("false")}}],
+            },
         ),
         make_visual(
-            "p2_tree_kat", 646, 164, 618, 266, 6,
+            "p2_tree_kat", 646, 164, 618, 306, 6,
             "treemap",
             {
                 "Group": {"projections": [col_proj("dim_barang", "kategori", "Kategori")]},
@@ -1324,15 +1347,16 @@ def build_report():
         ),
         # Row 3: Diagram Pareto (Combo Column + Cumulative % Line)
         make_visual(
-            "p2_pareto", 16, 442, 1248, 264, 7,
+            "p2_pareto", 16, 482, 1248, 224, 7,
             "lineClusteredColumnComboChart",
             {
-                "Category": {"projections": [col_proj("dim_barang", "nama_barang", "Nama Barang")]},
+                "Category": {"projections": [col_proj("dim_barang", "peringkat_omzet", "Peringkat Barang")]},
                 "Y": {"projections": [meas_proj("_Measures", "Omzet Kumulatif")]},
-                "Y2": {"projections": [meas_proj("_Measures", "% Kumulatif")]},
+                "Y2": {"projections": [meas_proj("_Measures", "% Kumulatif Peringkat", "% Kumulatif")]},
             },
-            title="Diagram Pareto Omzet Kumulatif Barang, Perkiraan (Kolom: Omzet Kumulatif | Garis: % Kumulatif)",
-            sort=[{"field": meas_field("_Measures", "Omzet Kumulatif"), "direction": "Descending"}],
+            title="Diagram Pareto Omzet Kumulatif (Perkiraan) per Peringkat Barang (Kolom: Omzet | Garis: % Kumulatif)",
+            sort=[{"field": col_field("dim_barang", "peringkat_omzet"), "direction": "Ascending"}],
+            objects={"categoryAxis": [{"properties": {"axisType": lit("'Scalar'")}}]},
         ),
     ]
 
@@ -1373,6 +1397,7 @@ def build_report():
                 }
             },
             title="Daftar Dead Stock — Prioritas Obral / Bundling (Urut Modal Terbesar)",
+            objects={"columnWidth": [{"properties": {"value": lit("190D")}, "selector": {"metadata": "dim_barang.nama_barang"}}, {"properties": {"value": lit("130D")}, "selector": {"metadata": "dim_barang.kategori"}}, {"properties": {"value": lit("62D")}, "selector": {"metadata": "fact_persediaan_snapshot.stok_sisa"}}, {"properties": {"value": lit("78D")}, "selector": {"metadata": "fact_persediaan_snapshot.umur_hari"}}, {"properties": {"value": lit("112D")}, "selector": {"metadata": "_Measures.Nilai Persediaan"}}]},
             sort=[{"field": meas_field("_Measures", "Nilai Persediaan"), "direction": "Descending"}],
             filter_config=bool_true_filter("p3_dead", "fact_persediaan_snapshot", "flag_dead_stock"),
         ),
@@ -1391,6 +1416,7 @@ def build_report():
                 }
             },
             title="Daftar Barang Laris Berstok Kritis — Prioritas Restock (Urut Omzet)",
+            objects={"columnWidth": [{"properties": {"value": lit("185D")}, "selector": {"metadata": "dim_barang.nama_barang"}}, {"properties": {"value": lit("125D")}, "selector": {"metadata": "dim_barang.kategori"}}, {"properties": {"value": lit("62D")}, "selector": {"metadata": "fact_persediaan_snapshot.stok_terjual"}}, {"properties": {"value": lit("66D")}, "selector": {"metadata": "fact_persediaan_snapshot.stok_sisa"}}, {"properties": {"value": lit("122D")}, "selector": {"metadata": "_Measures.Omzet Kumulatif"}}]},
             sort=[{"field": meas_field("_Measures", "Omzet Kumulatif"), "direction": "Descending"}],
             filter_config=bool_true_filter("p3_kritis", "fact_persediaan_snapshot", "flag_stok_kritis"),
         ),
@@ -1443,6 +1469,7 @@ def build_report():
                 }
             },
             title="Daftar Barang dengan Harga Jual ≤ Harga Beli (Margin ≤ 0%) — Prioritas Koreksi Harga",
+            objects={"columnWidth": [{"properties": {"value": lit("150D")}, "selector": {"metadata": "dim_barang.kode_barang"}}, {"properties": {"value": lit("330D")}, "selector": {"metadata": "dim_barang.nama_barang"}}, {"properties": {"value": lit("210D")}, "selector": {"metadata": "dim_barang.kategori"}}, {"properties": {"value": lit("120D")}, "selector": {"metadata": "fact_persediaan_snapshot.harga_beli"}}, {"properties": {"value": lit("120D")}, "selector": {"metadata": "fact_persediaan_snapshot.harga_jual"}}, {"properties": {"value": lit("110D")}, "selector": {"metadata": "fact_persediaan_snapshot.margin_persen"}}, {"properties": {"value": lit("120D")}, "selector": {"metadata": "fact_persediaan_snapshot.stok_terjual"}}]},
             sort=[{"field": col_field("fact_persediaan_snapshot", "stok_terjual"), "direction": "Descending"}],
             filter_config={"filters": bool_true_filter("p4_harga", "fact_persediaan_snapshot", "flag_harga_salah")["filters"]
                            + bool_true_filter("p4_snap", "fact_persediaan_snapshot", "is_snapshot_terakhir")["filters"]},

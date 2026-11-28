@@ -53,20 +53,24 @@ class Builder:
         return p
 
     def _runs(self, p, text, bold=False):
-        # supports **bold** and [placeholder] (yellow)
-        tokens = re.split(r'(\*\*.+?\*\*|\[[^\]]+\])', text)
+        # supports **bold**, *italic* (istilah asing) and [placeholder] (yellow)
+        tokens = re.split(r'(\*\*.+?\*\*|(?<!\*)\*[^*\s][^*]*?\*(?!\*)|\[[^\]]+\])', text)
         for tk in tokens:
             if not tk:
                 continue
-            b = bold; hl = False
+            b = bold; hl = False; it = False
             if tk.startswith('**') and tk.endswith('**'):
                 tk = tk[2:-2]; b = True
+            elif len(tk) > 2 and tk.startswith('*') and tk.endswith('*'):
+                tk = tk[1:-1]; it = True
             elif tk.startswith('[') and tk.endswith(']'):
                 hl = True
             r = OxmlElement('w:r')
             rpr = OxmlElement('w:rPr')
             if b:
                 rpr.append(OxmlElement('w:b'))
+            if it:
+                rpr.append(OxmlElement('w:i'))
             if hl:
                 h = OxmlElement('w:highlight'); h.set(qn('w:val'), 'yellow'); rpr.append(h)
             if len(rpr):

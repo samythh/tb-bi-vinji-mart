@@ -22,7 +22,7 @@
                     "value": "VINJI MART — PRODUK DAN KATEGORI",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "16pt",
+                      "fontSize": "15pt",
                       "fontWeight": "bold",
                       "color": "#FFFFFF"
                     }
@@ -35,7 +35,7 @@
                     "value": "Omzet kumulatif = harga jual terbaru × stok terjual sejak barang terdaftar (perkiraan, bukan omzet nota) | 10 Barang Teratas, Kategori, Pareto 80/20",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "9.5pt",
+                      "fontSize": "8.5pt",
                       "color": "#CBD5E1"
                     }
                   }

@@ -1,0 +1,48 @@
+PS E:\Kuliah\Semester 5\BI\tubes BI\tb-bi-vinji-mart> python etl/run_etl.py
+[1/4] Extract
+      penjualan: 25,935 baris (1,507 asli; 0 nota sintetis diganti data asli); barang: 2,421 baris (snapshot 16-11-2026)
+[2/4] Transform
+      dim_tanggal                    730 baris
+      dim_kasir                        2 baris
+      dim_barang                   2,421 baris
+      fact_penjualan_nota         25,935 baris
+      fact_persediaan_snapshot     2,421 baris
+      ditolak: 0; laba tidak cocok dengan kolom pendapatan: 0; kode kosong diganti: 1; kode ganda diberi akhiran: 2
+      kategori terisi: 93.8% (16 manual, 2254 aturan)
+[3/4] Staging CSV -> data\staging
+[4/4] Load -> PostgreSQL localhost:5433/vinjimart skema mart
+      dim_tanggal                    730 baris
+      dim_kasir                        2 baris
+      dim_barang                   2,421 baris
+      fact_penjualan_nota         25,935 baris
+      fact_persediaan_snapshot     2,421 baris
+Selesai dalam 3.1 detik
+
+PS E:\Kuliah\Semester 5\BI\tubes BI\tb-bi-vinji-mart> python etl/uji_data.py
+kode                                                     pengujian    hasil_query   nilai_sumber status
+ T01                                 Jumlah nota asli Oktober 2026       1,507.00       1,507.00 Sesuai
+ T02                                       Omzet Oktober 2026 (Rp)  25,117,600.00  25,117,600.00 Sesuai
+ T03                                       Modal Oktober 2026 (Rp)  21,483,265.00  21,483,265.00 Sesuai
+ T04                                  Laba kotor Oktober 2026 (Rp)   3,634,335.00   3,634,335.00 Sesuai
+ T05                                 Margin kotor Oktober 2026 (%)          14.47          14.47 Sesuai
+ T06                                         AOV Oktober 2026 (Rp)      16,667.29      16,667.29 Sesuai
+ T07                                 Jumlah nota rugi Oktober 2026           3.00           3.00 Sesuai
+ T08                           Jumlah nota akun Admin Oktober 2026          21.00          21.00 Sesuai
+ T09           Jumlah nota tertinggi dalam satu hari, Oktober 2026          79.00          79.00 Sesuai
+ T10                                          Jumlah nota sintetis      24,428.00      24,428.00 Sesuai
+ T11                                      Omzet data sintetis (Rp) 402,795,500.00 402,795,500.00 Sesuai
+ T12                                     Omzet September 2026 (Rp)  22,619,500.00  22,619,500.00 Sesuai
+ T13                                   Growth MoM Oktober 2026 (%)          11.04          11.04 Sesuai
+ T14      Nilai persediaan snapshot terbaru, 16 November 2026 (Rp)  63,974,232.00  63,974,232.00 Sesuai
+ T15                                      Days of Inventory (hari)          92.31          92.31 Sesuai
+ T16                                             Jumlah dead stock         161.00         161.00 Sesuai
+ T17                           Modal tertahan pada dead stock (Rp)   7,864,322.00   7,864,322.00 Sesuai
+ T18                            Jumlah barang laris berstok kritis         197.00         197.00 Sesuai
+ T19                 Jumlah barang dengan harga jual <= harga beli          63.00          63.00 Sesuai
+ T20                      Jumlah barang dengan stok gudang negatif       2,036.00       2,036.00 Sesuai
+ T21         Jumlah barang penyumbang 80% omzet kumulatif (Pareto)         506.00         506.00 Sesuai
+ T22 Integritas: nota tanpa pasangan di dimensi tanggal atau kasir           0.00           0.00 Sesuai
+ T23          Integritas: baris dengan laba_kotor <> total - modal           0.00           0.00 Sesuai
+ T24                                  Integritas: nomor nota ganda           0.00           0.00 Sesuai
+
+24/24 pengujian sesuai; hasil disimpan di docs\hasil_pengujian.csv

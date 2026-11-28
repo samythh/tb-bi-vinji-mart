@@ -47,43 +47,28 @@ def fmt_rp_jt(val):
 
 
 def render_etl_terminal():
-    """Render tangkapan terminal nyata eksekusi ETL & pengujian 24/24."""
-    lines = [
-        ("PS E:\\Kuliah\\Semester 5\\BI\\tubes BI\\tb-bi-vinji-mart> python etl/run_etl.py", "#38BDF8"),
-        ("[1/4] Extract", "#F8FAFC"),
-        ("      penjualan: 25,935 baris (1,507 asli; 0 nota sintetis diganti data asli); barang: 2,421 baris (snapshot 16-11-2026)", "#CBD5E1"),
-        ("[2/4] Transform", "#F8FAFC"),
-        ("      dim_tanggal                    730 baris", "#CBD5E1"),
-        ("      dim_kasir                        2 baris", "#CBD5E1"),
-        ("      dim_barang                   2,421 baris", "#CBD5E1"),
-        ("      fact_penjualan_nota         25,935 baris", "#CBD5E1"),
-        ("      fact_persediaan_snapshot     2,421 baris", "#CBD5E1"),
-        ("      ditolak: 0; laba tidak cocok: 0; kode kosong diganti: 1; kode ganda diberi akhiran: 2", "#CBD5E1"),
-        ("      kategori terisi: 93.8% (16 manual, 2254 aturan)", "#4ADE80"),
-        ("[3/4] Staging CSV -> data\\staging", "#F8FAFC"),
-        ("[4/4] Load -> PostgreSQL localhost:5433/vinjimart skema mart", "#F8FAFC"),
-        ("      dim_tanggal (730), dim_kasir (2), dim_barang (2,421), fact_penjualan_nota (25,935), fact_persediaan_snapshot (2,421)", "#CBD5E1"),
-        ("Selesai dalam 4.8 detik", "#4ADE80"),
-        ("", "#CBD5E1"),
-        ("PS E:\\Kuliah\\Semester 5\\BI\\tubes BI\\tb-bi-vinji-mart> python etl/uji_data.py", "#38BDF8"),
-        ("kode  pengujian                                                      hasil_query     nilai_sumber  status", "#FDE047"),
-        (" T01  Jumlah nota asli Oktober 2026                                     1,507.00         1,507.00  Sesuai", "#E2E8F0"),
-        (" T02  Omzet Oktober 2026 (Rp)                                      25,117,600.00    25,117,600.00  Sesuai", "#E2E8F0"),
-        (" T04  Laba kotor Oktober 2026 (Rp)                                  3,634,335.00     3,634,335.00  Sesuai", "#E2E8F0"),
-        (" T05  Margin kotor Oktober 2026 (%)                                        14.47            14.47  Sesuai", "#E2E8F0"),
-        (" T06  AOV Oktober 2026 (Rp)                                            16,667.29        16,667.29  Sesuai", "#E2E8F0"),
-        (" T13  Growth MoM Oktober 2026 (%)                                          11.04            11.04  Sesuai", "#E2E8F0"),
-        (" T14  Nilai persediaan per 16 November 2026 (Rp)                   63,974,232.00    63,974,232.00  Sesuai", "#E2E8F0"),
-        (" T15  Days of Inventory (hari)                                             92.31            92.31  Sesuai", "#E2E8F0"),
-        (" T16  Jumlah dead stock                                                   161.00           161.00  Sesuai", "#E2E8F0"),
-        (" T18  Jumlah barang laris berstok kritis                                  197.00           197.00  Sesuai", "#E2E8F0"),
-        (" T19  Jumlah barang dengan harga jual <= harga beli                        63.00            63.00  Sesuai", "#E2E8F0"),
-        (" T20  Jumlah barang dengan stok gudang negatif                          2,036.00         2,036.00  Sesuai", "#E2E8F0"),
-        (" T21  Jumlah barang penyumbang 80% omzet kumulatif (Pareto)               506.00           506.00  Sesuai", "#E2E8F0"),
-        (" T22-T24  Integritas referensial, laba = total - modal, nota ganda          0.00             0.00  Sesuai", "#E2E8F0"),
-        ("24/24 pengujian sesuai; hasil disimpan di docs\\hasil_pengujian.csv", "#4ADE80"),
-    ]
-    fig, ax = plt.subplots(figsize=(12, 6.8), dpi=200)
+    """Gambar keluaran terminal dari log eksekusi asli docs/log_eksekusi_etl.txt.
+
+    Log dibuat dengan menjalankan python etl/run_etl.py lalu python etl/uji_data.py dan
+    menyimpan keluarannya apa adanya; tidak ada baris yang diketik ulang atau dipotong.
+    """
+    teks = (ROOT / "docs" / "log_eksekusi_etl.txt").read_text(encoding="utf-8").rstrip("\n").split("\n")
+
+    def warna(t):
+        if t.startswith("PS "):
+            return "#38BDF8"
+        if t.startswith("[") or t.startswith("kode"):
+            return "#FDE047" if t.startswith("kode") else "#F8FAFC"
+        if t.startswith("Selesai") or "pengujian sesuai" in t or "kategori terisi" in t:
+            return "#4ADE80"
+        if "TIDAK SESUAI" in t:
+            return "#F87171"
+        return "#CBD5E1"
+
+    lines = [(t, warna(t)) for t in teks]
+    # lebar kanvas mengikuti baris terpanjang (DejaVu Sans Mono: lebar karakter ~0,6 x ukuran font)
+    lebar = max(len(t) for t, _ in lines) * 8 * 0.6 / 72 + 0.5
+    fig, ax = plt.subplots(figsize=(lebar, 0.17 * len(lines) + 0.7), dpi=220)
     fig.patch.set_facecolor("#0F172A")
     ax.set_facecolor("#0F172A")
     ax.set_xlim(0, 1)
@@ -94,14 +79,14 @@ def render_etl_terminal():
     ax.add_patch(patches.Rectangle((0, len(lines) + 0.6), 1, 1.6, facecolor="#1E293B", edgecolor="none"))
     for i, c in enumerate(["#EF4444", "#F59E0B", "#22C55E"]):
         ax.add_patch(patches.Ellipse((0.022 + i * 0.018, len(lines) + 1.4), width=0.010, height=0.62, facecolor=c))
-    ax.text(0.08, len(lines) + 1.4, "PowerShell — Pipeline ETL & Pengujian Data Mart Vinji Mart (PostgreSQL 16 @ localhost:5433)",
+    ax.text(0.08, len(lines) + 1.4, "Keluaran terminal dari docs/log_eksekusi_etl.txt (eksekusi asli, tanpa penyuntingan)",
             color="#E2E8F0", fontsize=8.5, fontweight="bold", va="center", family="DejaVu Sans")
 
     for idx, (text, color) in enumerate(lines):
         y = len(lines) - idx - 0.1
-        ax.text(0.015, y, text, color=color, fontsize=7.6, va="center", family="DejaVu Sans Mono")
+        ax.text(0.012, y, text, color=color, fontsize=8, va="center", family="DejaVu Sans Mono")
 
-    plt.tight_layout(pad=0.3)
+    fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
     plt.savefig(OUT / "m4_etl_eksekusi.png", dpi=200, facecolor="#0F172A")
     plt.close(fig)
 

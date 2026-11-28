@@ -28,7 +28,7 @@
               },
               "queryRef": "_Measures.Growth MoM",
               "nativeQueryRef": "Growth MoM",
-              "displayName": "Growth MoM (Bulan Akhir)"
+              "displayName": "Growth MoM"
             }
           ]
         }
