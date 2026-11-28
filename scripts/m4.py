@@ -690,7 +690,7 @@ B.p(
 )
 B.p(
     "Akses folder Google Drive proyek (Tubes BI - Kelompok 8 - Vinji Mart): "
-    "[https://drive.google.com/drive/folders/TEMPEL_LINK_FOLDER_GDRIVE_KELOMPOK_8]",
+    "https://drive.google.com/drive/folders/1vrOCARnJ3Pss5qvlkbBm6phEoTOvEjgz",
     indent=False,
 )
 B.p(
