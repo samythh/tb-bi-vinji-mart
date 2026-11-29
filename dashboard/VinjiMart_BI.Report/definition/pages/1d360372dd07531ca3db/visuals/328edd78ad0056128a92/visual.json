@@ -5,8 +5,8 @@
     "x": 338,
     "y": 62,
     "z": 2,
-    "height": 90,
-    "width": 304,
+    "height": 74,
+    "width": 224,
     "tabOrder": 2
   },
   "visual": {
@@ -28,7 +28,7 @@
               },
               "queryRef": "_Measures.Omzet Kumulatif",
               "nativeQueryRef": "Omzet Kumulatif",
-              "displayName": "Omzet Kumulatif Barang (Perkiraan)"
+              "displayName": "Omzet Kumulatif (Perkiraan)"
             }
           ]
         }
@@ -52,7 +52,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "20D"
+                  "Value": "15D"
                 }
               }
             },

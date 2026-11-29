@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "VINJI MART — KONTROL HARGA DAN KUALITAS DATA",
+                    "value": "Vinji Mart | Kontrol Harga dan Kualitas Data",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "15pt",
@@ -32,7 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Audit Barang Margin ≤ 0%, Kelengkapan Kategorisasi ETL, dan Deteksi Anomali Stok Gudang Negatif",
+                    "value": "Barang bermargin 0% atau negatif, kelengkapan kategori, dan stok gudang negatif",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8.5pt",

@@ -4,10 +4,10 @@
   "position": {
     "x": 16,
     "y": 338,
-    "z": 7,
+    "z": 9,
     "height": 368,
     "width": 1248,
-    "tabOrder": 7
+    "tabOrder": 9
   },
   "visual": {
     "visualType": "tableEx",
@@ -333,7 +333,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Daftar Barang dengan Harga Jual ≤ Harga Beli (Margin ≤ 0%) — Prioritas Koreksi Harga'"
+                  "Value": "'Barang dengan harga jual sama dengan atau di bawah harga beli (urut stok terjual)'"
                 }
               }
             },

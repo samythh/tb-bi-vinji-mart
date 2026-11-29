@@ -1,11 +1,11 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
-  "name": "52daa8d460b35782aa60",
+  "name": "34e52d561a12505fa49c",
   "position": {
     "x": 646,
-    "y": 232,
+    "y": 482,
     "z": 10,
-    "height": 474,
+    "height": 224,
     "width": 618,
     "tabOrder": 10
   },
@@ -73,7 +73,7 @@
               },
               "queryRef": "fact_persediaan_snapshot.stok_sisa",
               "nativeQueryRef": "stok_sisa",
-              "displayName": "Stok Sisa"
+              "displayName": "Sisa"
             },
             {
               "field": {
@@ -119,7 +119,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "185D"
+                  "Value": "190D"
                 }
               }
             }
@@ -161,7 +161,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "66D"
+                  "Value": "52D"
                 }
               }
             }
@@ -275,7 +275,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Daftar Barang Laris Berstok Kritis — Prioritas Restock (Urut Omzet)'"
+                  "Value": "'Barang laris berstok kritis: cek rak lalu pesan ulang (urut omzet)'"
                 }
               }
             },
@@ -319,7 +319,7 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "c70db71bba1254449637",
+        "name": "2b1349667e195e6380ef",
         "field": {
           "Column": {
             "Expression": {

@@ -7,3 +7,4 @@ out/
 # Power BI Desktop: file lokal per pengguna (kredensial dan cache data)
 **/.pbi/localSettings.json
 **/.pbi/cache.abf
+**/.pbi/editorSettings.json

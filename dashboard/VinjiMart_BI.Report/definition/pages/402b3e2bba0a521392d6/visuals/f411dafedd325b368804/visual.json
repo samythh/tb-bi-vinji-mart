@@ -3,11 +3,11 @@
   "name": "f411dafedd325b368804",
   "position": {
     "x": 16,
-    "y": 234,
-    "z": 12,
-    "height": 234,
+    "y": 236,
+    "z": 15,
+    "height": 232,
     "width": 756,
-    "tabOrder": 12
+    "tabOrder": 15
   },
   "visual": {
     "visualType": "lineChart",
@@ -28,7 +28,23 @@
               },
               "queryRef": "dim_tanggal.tahun_bulan",
               "nativeQueryRef": "tahun_bulan",
-              "displayName": "Bulan"
+              "displayName": "Bulan",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_tanggal"
+                    }
+                  },
+                  "Property": "tanggal"
+                }
+              },
+              "queryRef": "dim_tanggal.tanggal",
+              "nativeQueryRef": "tanggal",
+              "displayName": "Tanggal"
             }
           ]
         },
@@ -65,7 +81,54 @@
                 }
               },
               "queryRef": "_Measures.Total Omzet",
-              "nativeQueryRef": "Total Omzet"
+              "nativeQueryRef": "Total Omzet",
+              "displayName": "Omzet"
+            }
+          ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Laba Kotor"
+                }
+              },
+              "queryRef": "_Measures.Laba Kotor",
+              "nativeQueryRef": "Laba Kotor"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Margin %"
+                }
+              },
+              "queryRef": "_Measures.Margin %",
+              "nativeQueryRef": "Margin %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Jumlah Nota"
+                }
+              },
+              "queryRef": "_Measures.Jumlah Nota",
+              "nativeQueryRef": "Jumlah Nota"
             }
           ]
         }
@@ -193,7 +256,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tren Omzet Bulanan (Asli vs Sintetis)'"
+                  "Value": "'Tren omzet bulanan, asli dan sintetis (drill down ke tanggal; laba tampil saat disorot)'"
                 }
               }
             },

@@ -9,6 +9,7 @@ Jalankan:
   python scripts/build_pbip.py
 """
 import json
+import os
 import shutil
 import uuid
 from pathlib import Path
@@ -405,11 +406,11 @@ table fact_penjualan_nota
 \tcolumn kelompok_nilai_nota =
 \t\t\tSWITCH(
 \t\t\t    TRUE(),
-\t\t\t    fact_penjualan_nota[total] <= 5000, "<= Rp 5.000",
-\t\t\t    fact_penjualan_nota[total] <= 10000, "Rp 5.001-10.000",
-\t\t\t    fact_penjualan_nota[total] <= 25000, "Rp 10.001-25.000",
-\t\t\t    fact_penjualan_nota[total] <= 50000, "Rp 25.001-50.000",
-\t\t\t    "> Rp 50.000"
+\t\t\t    fact_penjualan_nota[total] <= 5000, "≤ 5 rb",
+\t\t\t    fact_penjualan_nota[total] <= 10000, "5 sd 10 rb",
+\t\t\t    fact_penjualan_nota[total] <= 25000, "10 sd 25 rb",
+\t\t\t    fact_penjualan_nota[total] <= 50000, "25 sd 50 rb",
+\t\t\t    "> 50 rb"
 \t\t\t)
 \t\tdataType: string
 \t\tlineageTag: {uid('col_fpj_bucket')}
@@ -794,7 +795,9 @@ table _Measures
 \t\tdisplayFolder: 03 Persediaan
 \t\tlineageTag: {uid('m_hpphari')}
 
-\tmeasure 'Days of Inventory' = DIVIDE([Nilai Persediaan], [HPP Harian Asli], 0)
+\t/// DOI hanya bermakna untuk seluruh toko: laporan penjualan tidak memuat barang per nota,
+\t/// sehingga modal harian per kategori tidak dapat dihitung. Filter barang diabaikan.
+\tmeasure 'Days of Inventory' = DIVIDE(CALCULATE([Nilai Persediaan], REMOVEFILTERS(dim_barang)), [HPP Harian Asli], 0)
 \t\tformatString: #,0.00" hari"
 \t\tdisplayFolder: 03 Persediaan
 \t\tlineageTag: {uid('m_doi')}
@@ -854,7 +857,7 @@ table _Measures
 \t\tdisplayFolder: 04 Kualitas & Harga
 \t\tlineageTag: {uid('m_gmax')}
 
-\tmeasure 'Target Kelengkapan' = 0.95
+\tmeasure 'Target Kelengkapan' = 1
 \t\tformatString: 0%
 \t\tdisplayFolder: 04 Kualitas & Harga
 \t\tlineageTag: {uid('m_gtarget')}
@@ -865,6 +868,113 @@ table _Measures
 \t\tformatString: #,0
 \t\tdisplayFolder: 04 Kualitas & Harga
 \t\tlineageTag: {uid('m_gudang_neg')}
+
+\t/// Bulan aktif = bulan transaksi terakhir pada pilihan slicer (tanpa pilihan: bulan terakhir data).
+\t/// Filter baris visual (hari, minggu ke-, kelompok nilai) diabaikan saat mencari bulan aktif.
+\tmeasure 'Bulan Aktif' =
+\t\t\tVAR MaxId = CALCULATE(MAX(fact_penjualan_nota[id_tanggal]), ALLSELECTED(dim_tanggal), ALLSELECTED(fact_penjualan_nota))
+\t\t\tRETURN LOOKUPVALUE(dim_tanggal[tahun_bulan], dim_tanggal[id_tanggal], MaxId)
+\t\tisHidden
+\t\tdisplayFolder: 01 Penjualan
+\t\tlineageTag: {uid('m_bulan_aktif')}
+
+\tmeasure 'Omzet Bulan Aktif' = VAR b = [Bulan Aktif] RETURN CALCULATE([Total Omzet], dim_tanggal[tahun_bulan] = b)
+\t\tformatString: "Rp "#,0
+\t\tdisplayFolder: 01 Penjualan
+\t\tlineageTag: {uid('m_omzet_ba')}
+
+\tmeasure 'Laba Kotor Bulan Aktif' = VAR b = [Bulan Aktif] RETURN CALCULATE([Laba Kotor], dim_tanggal[tahun_bulan] = b)
+\t\tformatString: "Rp "#,0
+\t\tdisplayFolder: 01 Penjualan
+\t\tlineageTag: {uid('m_laba_ba')}
+
+\tmeasure 'Margin Bulan Aktif' = DIVIDE([Laba Kotor Bulan Aktif], [Omzet Bulan Aktif])
+\t\tformatString: 0.00%
+\t\tdisplayFolder: 01 Penjualan
+\t\tlineageTag: {uid('m_margin_ba')}
+
+\tmeasure 'Nota Bulan Aktif' = VAR b = [Bulan Aktif] RETURN CALCULATE([Jumlah Nota], dim_tanggal[tahun_bulan] = b)
+\t\tformatString: #,0
+\t\tdisplayFolder: 01 Penjualan
+\t\tlineageTag: {uid('m_nota_ba')}
+
+\tmeasure 'AOV Bulan Aktif' = DIVIDE([Omzet Bulan Aktif], [Nota Bulan Aktif])
+\t\tformatString: "Rp "#,0
+\t\tdisplayFolder: 01 Penjualan
+\t\tlineageTag: {uid('m_aov_ba')}
+
+\tmeasure 'Nota per Hari Bulan Aktif' = VAR b = [Bulan Aktif] RETURN CALCULATE([Nota per Hari], dim_tanggal[tahun_bulan] = b)
+\t\tformatString: #,0.0
+\t\tdisplayFolder: 01 Penjualan
+\t\tlineageTag: {uid('m_notahari_ba')}
+
+\tmeasure '% Omzet Kategori' = DIVIDE([Omzet Kumulatif], CALCULATE([Omzet Kumulatif], ALLSELECTED(dim_barang)))
+\t\tformatString: 0.0%
+\t\tdisplayFolder: 03 Persediaan
+\t\tlineageTag: {uid('m_pct_omzet_kat')}
+
+\tmeasure '% Modal Kategori' = DIVIDE([Nilai Persediaan], CALCULATE([Nilai Persediaan], ALLSELECTED(dim_barang)))
+\t\tformatString: 0.0%
+\t\tdisplayFolder: 03 Persediaan
+\t\tlineageTag: {uid('m_pct_modal_kat')}
+
+\tmeasure 'Periode KPI' =
+\t\t\tVAR b = [Bulan Aktif]
+\t\t\tVAR MaxId = CALCULATE(MAX(fact_penjualan_nota[id_tanggal]), ALLSELECTED(dim_tanggal), ALLSELECTED(fact_penjualan_nota))
+\t\t\tVAR tgl = LOOKUPVALUE(dim_tanggal[tanggal], dim_tanggal[id_tanggal], MaxId)
+\t\t\tVAR sumberIni = CALCULATE(IF(DISTINCTCOUNT(fact_penjualan_nota[sumber_data]) > 1, "asli dan sintetis", MAX(fact_penjualan_nota[sumber_data])), dim_tanggal[tahun_bulan] = b)
+\t\t\tVAR bLalu = IF(ISBLANK(tgl), BLANK(), FORMAT(EDATE(tgl, -1), "yyyy-mm"))
+\t\t\tVAR bTahunLalu = IF(ISBLANK(tgl), BLANK(), FORMAT(EDATE(tgl, -12), "yyyy-mm"))
+\t\t\tVAR sumberBanding = CALCULATE(MAX(fact_penjualan_nota[sumber_data]), REMOVEFILTERS(fact_penjualan_nota[sumber_data]), REMOVEFILTERS(dim_tanggal), dim_tanggal[tahun_bulan] = bLalu || dim_tanggal[tahun_bulan] = bTahunLalu)
+\t\t\tRETURN IF(ISBLANK(tgl), "Bulan aktif: tidak ada transaksi pada pilihan ini",
+\t\t\t    "Bulan aktif: " & FORMAT(tgl, "mmmm yyyy") & " (data " & sumberIni & "). Pembanding Growth: data " & sumberBanding & ".")
+\t\tdisplayFolder: 05 Teks Tampilan
+\t\tlineageTag: {uid('m_periode_kpi')}
+
+\tmeasure 'Info Data' =
+\t\t\tVAR d1 = MAXX(ALL(fact_penjualan_nota), fact_penjualan_nota[id_tanggal])
+\t\t\tVAR d2 = MAXX(ALL(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot])
+\t\t\tVAR t1 = DATE(INT(d1 / 10000), MOD(INT(d1 / 100), 100), MOD(d1, 100))
+\t\t\tVAR t2 = DATE(INT(d2 / 10000), MOD(INT(d2 / 100), 100), MOD(d2, 100))
+\t\t\tRETURN "Penjualan sampai " & FORMAT(t1, "d mmmm yyyy") & "  |  Stok per " & FORMAT(t2, "d mmmm yyyy")
+\t\tdisplayFolder: 05 Teks Tampilan
+\t\tlineageTag: {uid('m_info_data')}
+
+\tmeasure 'Status Omzet' =
+\t\t\tVAR v = [Omzet Bulan Aktif]
+\t\t\tRETURN IF(ISBLANK(v), BLANK(), "Target Rp 27,6 juta: " & FORMAT(DIVIDE(v, 27600000), "0.0%") & " tercapai")
+\t\tdisplayFolder: 05 Teks Tampilan
+\t\tlineageTag: {uid('m_st_omzet')}
+
+\tmeasure 'Status Margin' =
+\t\t\tVAR v = [Margin Bulan Aktif]
+\t\t\tRETURN IF(ISBLANK(v), BLANK(), IF(v >= 0.15, "Target minimal 15%: tercapai", "Target minimal 15%: kurang " & FORMAT((0.15 - v) * 100, "0.00") & " poin"))
+\t\tdisplayFolder: 05 Teks Tampilan
+\t\tlineageTag: {uid('m_st_margin')}
+
+\tmeasure 'Status DOI' =
+\t\t\tVAR v = [Days of Inventory]
+\t\t\tRETURN IF(ISBLANK(v), BLANK(), IF(v <= 60, "Target maksimal 60 hari: tercapai", "Target maksimal 60 hari: lebih " & FORMAT(v - 60, "0") & " hari"))
+\t\tdisplayFolder: 05 Teks Tampilan
+\t\tlineageTag: {uid('m_st_doi')}
+
+\tmeasure 'Status Dead Stock' =
+\t\t\tIF(ISCROSSFILTERED(dim_barang), "Target berlaku untuk seluruh toko",
+\t\t\t    IF([Jumlah Dead Stock] <= 80, "Target turun 50% (maks. 80): tercapai", "Target turun 50%: maksimal 80 barang"))
+\t\tdisplayFolder: 05 Teks Tampilan
+\t\tlineageTag: {uid('m_st_dead')}
+
+\tmeasure 'Status Stok Kritis' = "Target: mendekati 0 barang"
+\t\tdisplayFolder: 05 Teks Tampilan
+\t\tlineageTag: {uid('m_st_kritis')}
+
+\tmeasure 'Status Harga' = "Target: 0 barang, perbaiki harga di DiaTa Kasir"
+\t\tdisplayFolder: 05 Teks Tampilan
+\t\tlineageTag: {uid('m_st_harga')}
+
+\tmeasure 'Status Gudang' = "Target: 0 barang setelah barang masuk dicatat"
+\t\tdisplayFolder: 05 Teks Tampilan
+\t\tlineageTag: {uid('m_st_gudang')}
 
 \tcolumn _Dummy
 \t\tdataType: int64
@@ -1107,6 +1217,31 @@ def make_kpi_card(vkey: str, x, y, w, h, z, measure_name: str, label: str, value
     }
 
 
+def make_text_card(vkey: str, x, y, w, h, z, measure_name: str, font_size: float = 9, color: str = "#334155",
+                   title: str | None = None, bg: str = "#FFFFFF", border: str = "#CBD5E1",
+                   transparent: bool = False) -> dict:
+    """Kartu berisi measure teks (periode, target, info data) tanpa label kategori."""
+    vco = card_container_style(title=title, accent_border=border, bg=bg)
+    if transparent:
+        vco["background"] = [{"properties": {"show": lit("false")}}]
+        vco["border"] = [{"properties": {"show": lit("false")}}]
+    return {
+        "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+        "name": short_id(vkey),
+        "position": {"x": x, "y": y, "z": z, "height": h, "width": w, "tabOrder": z},
+        "visual": {
+            "visualType": "card",
+            "query": {"queryState": {"Values": {"projections": [meas_proj("_Measures", measure_name)]}}},
+            "objects": {
+                "labels": [{"properties": {"color": solid(color), "fontSize": lit(f"{font_size}D")}}],
+                "categoryLabels": [{"properties": {"show": lit("false")}}],
+                "wordWrap": [{"properties": {"show": lit("true")}}],
+            },
+            "visualContainerObjects": vco,
+        },
+    }
+
+
 def make_visual(vkey: str, x, y, w, h, z, vtype: str, query_state: dict, title: str,
                 sort: list | None = None, objects: dict | None = None,
                 filter_config: dict | None = None) -> dict:
@@ -1235,99 +1370,110 @@ def build_report():
         },
     )
 
+    # Catatan desain (revisi audit 29 November 2026):
+    # - halaman 1 menampilkan "bulan aktif" (bulan terakhir pada pilihan slicer) pada kartu KPI dan grafik pola,
+    #   sehingga periode kartu tidak bercampur; grafik tren tetap menampilkan seluruh bulan;
+    # - target Milestone 2 ditampilkan di bawah kartu; tanggal data tampil di setiap header;
+    # - stok kritis dipindah ke halaman 2 karena kasir boleh melihatnya (tanpa modal, Tabel 10 Milestone 1);
+    # - halaman 3 menampilkan porsi modal dibanding porsi omzet per kategori dan peringatan akurasi stok;
+    # - judul tanpa huruf kapital semua dan tanpa tanda pisah.
+    def header(key, judul, sub):
+        return [
+            make_textbox(f"{key}_hdr", 0, 0, 1280, 52, 0, judul, sub),
+            make_text_card(f"{key}_info", 860, 12, 410, 30, 30, "Info Data", font_size=9, color="#E2E8F0", transparent=True),
+        ]
+
     # =================== HALAMAN 1: RINGKASAN PENJUALAN ===================
-    p1_visuals = [
-        make_textbox(
-            "p1_hdr", 0, 0, 1280, 52, 0,
-            "VINJI MART — RINGKASAN PENJUALAN",
-            "Dashboard Business Intelligence | Kinerja Omzet, Laba, Margin, AOV, dan Pola Transaksi (Jan 2025–Okt 2026)",
-        ),
+    kartu1 = [
+        ("omzet", "Omzet Bulan Aktif", "Omzet", "#0F2942"),
+        ("laba", "Laba Kotor Bulan Aktif", "Laba Kotor", "#166534"),
+        ("margin", "Margin Bulan Aktif", "Margin Kotor", "#1E6091"),
+        ("nota", "Nota Bulan Aktif", "Jumlah Nota", "#0F2942"),
+        ("aov", "AOV Bulan Aktif", "Rata-rata Nilai Nota", "#1E6091"),
+        ("mom", "Growth MoM", "Growth MoM", "#0F766E"),
+        ("yoy", "Growth YoY", "Growth YoY", "#0F766E"),
+    ]
+    p1_visuals = header("p1", "Vinji Mart | Ringkasan Penjualan",
+                        "Omzet, laba, margin, jumlah nota, dan pola belanja pelanggan") + [
         make_slicer("p1_slc_bln", 16, 60, 250, 56, 1, "dim_tanggal", "tahun_bulan", "Tahun-Bulan"),
         make_slicer("p1_slc_src", 278, 60, 230, 56, 2, "fact_penjualan_nota", "sumber_data", "Sumber Data"),
         make_slicer("p1_slc_peran", 520, 60, 210, 56, 3, "dim_kasir", "peran", "Peran Kasir"),
-        make_textbox(
-            "p1_note", 742, 60, 522, 56, 4,
-            "Catatan Sumber Data Penjualan",
-            "Asli DiaTa Kasir: Oktober 2026 (1.507 nota) | Sintetis Validasi Tren: Jan 2025–Sep 2026 (24.428 nota)",
-            bg="#EFF6FF", title_color="#1E40AF", sub_color="#334155", title_size="9.5pt", sub_size="8.5pt", border=True,
-        ),
-        # 7 KPI Cards (y=126, h=96)
-        make_kpi_card("p1_kpi_omzet", 16, 126, 194, 96, 5, "Total Omzet", "Total Omzet", "#0F2942", font_size=18),
-        make_kpi_card("p1_kpi_laba", 220, 126, 186, 96, 6, "Laba Kotor", "Laba Kotor", "#166534", font_size=18),
-        make_kpi_card("p1_kpi_margin", 416, 126, 152, 96, 7, "Margin %", "Margin Kotor", "#1E6091", font_size=20),
-        make_kpi_card("p1_kpi_nota", 578, 126, 156, 96, 8, "Jumlah Nota", "Jumlah Nota", "#0F2942", font_size=20),
-        make_kpi_card("p1_kpi_aov", 744, 126, 166, 96, 9, "AOV", "Rata-Rata Nota (AOV)", "#1E6091", font_size=18),
-        make_kpi_card("p1_kpi_mom", 920, 126, 166, 96, 10, "Growth MoM", "Growth MoM", "#0F766E", font_size=20),
-        make_kpi_card("p1_kpi_yoy", 1096, 126, 168, 96, 11, "Growth YoY", "Growth YoY", "#0F766E", font_size=20),
-        # Row 2: Line chart Omzet Bulanan + Histogram Nilai Nota
+        make_text_card("p1_periode", 742, 60, 522, 56, 4, "Periode KPI", font_size=9.5, color="#1E3A8A",
+                       bg="#EFF6FF", border="#BFDBFE"),
+    ]
+    for i, (k, m, label, warna) in enumerate(kartu1):
+        p1_visuals.append(make_kpi_card(f"p1_kpi_{k}", 16 + i * 180, 124, 170, 80, 5 + i, m, label, warna, font_size=16))
+    p1_visuals += [
+        make_text_card("p1_st_omzet", 16, 205, 350, 22, 13, "Status Omzet", font_size=8.5, color="#475569", transparent=True),
+        make_text_card("p1_st_margin", 376, 205, 350, 22, 14, "Status Margin", font_size=8.5, color="#475569", transparent=True),
         make_visual(
-            "p1_line_omzet", 16, 234, 756, 234, 12,
+            "p1_line_omzet", 16, 236, 756, 232, 15,
             "lineChart",
             {
-                "Category": {"projections": [col_proj("dim_tanggal", "tahun_bulan", "Bulan")]},
+                "Category": {"projections": [dict(col_proj("dim_tanggal", "tahun_bulan", "Bulan"), active=True),
+                                             col_proj("dim_tanggal", "tanggal", "Tanggal")]},
                 "Series": {"projections": [col_proj("fact_penjualan_nota", "sumber_data", "Sumber")]},
-                "Y": {"projections": [meas_proj("_Measures", "Total Omzet")]},
+                "Y": {"projections": [meas_proj("_Measures", "Total Omzet", "Omzet")]},
+                "Tooltips": {"projections": [meas_proj("_Measures", "Laba Kotor"), meas_proj("_Measures", "Margin %"),
+                                             meas_proj("_Measures", "Jumlah Nota")]},
             },
-            title="Tren Omzet Bulanan (Asli vs Sintetis)",
+            title="Tren omzet bulanan, asli dan sintetis (drill down ke tanggal; laba tampil saat disorot)",
             sort=[{"field": col_field("dim_tanggal", "tahun_bulan"), "direction": "Ascending"}],
             objects={"labels": [{"properties": {"show": lit("false")}}]},
         ),
         make_visual(
-            "p1_hist_nota", 784, 234, 480, 234, 13,
+            "p1_hist_nota", 784, 236, 480, 232, 16,
             "clusteredColumnChart",
             {
-                "Category": {"projections": [col_proj("fact_penjualan_nota", "kelompok_nilai_nota", "Rentang Nilai Nota")]},
-                "Y": {"projections": [meas_proj("_Measures", "Jumlah Nota")]},
+                "Category": {"projections": [col_proj("fact_penjualan_nota", "kelompok_nilai_nota", "Nilai Nota (Rp)")]},
+                "Y": {"projections": [meas_proj("_Measures", "Nota Bulan Aktif", "Jumlah Nota")]},
             },
-            title="Histogram Distribusi Nilai Nota",
+            title="Sebaran nilai nota (bulan aktif)",
             sort=[{"field": col_field("fact_penjualan_nota", "kelompok_nilai_nota"), "direction": "Ascending"}],
             objects={"labels": [{"properties": {"show": lit("true")}}]},
         ),
-        # Row 3: Nota per Hari + Nota per Minggu Ke-
         make_visual(
-            "p1_col_hari", 16, 480, 618, 226, 14,
+            "p1_col_hari", 16, 480, 618, 226, 17,
             "clusteredColumnChart",
             {
                 "Category": {"projections": [col_proj("dim_tanggal", "nama_hari", "Hari")]},
-                "Y": {"projections": [meas_proj("_Measures", "Nota per Hari", "Rata-Rata Nota/Hari")]},
+                "Y": {"projections": [meas_proj("_Measures", "Nota per Hari Bulan Aktif", "Rata-rata Nota per Hari")]},
             },
-            title="Rata-Rata Jumlah Nota per Hari (Senin–Minggu)",
+            title="Rata-rata nota per hari menurut hari (bulan aktif)",
             sort=[{"field": col_field("dim_tanggal", "nama_hari"), "direction": "Ascending"}],
-            objects={"labels": [{"properties": {"show": lit("true")}}]},
+            objects={"labels": [{"properties": {"show": lit("true")}}],
+                     "categoryAxis": [{"properties": {"showAxisTitle": lit("false")}}]},
         ),
         make_visual(
-            "p1_col_minggu", 646, 480, 618, 226, 15,
+            "p1_col_minggu", 646, 480, 618, 226, 18,
             "clusteredColumnChart",
             {
                 "Category": {"projections": [col_proj("dim_tanggal", "minggu_ke", "Minggu Ke-")]},
-                "Y": {"projections": [meas_proj("_Measures", "Nota per Hari", "Rata-Rata Nota/Hari")]},
+                "Y": {"projections": [meas_proj("_Measures", "Nota per Hari Bulan Aktif", "Rata-rata Nota per Hari")]},
             },
-            title="Rata-Rata Jumlah Nota per Minggu Ke- dalam Bulan",
+            title="Rata-rata nota per hari menurut minggu ke- dalam bulan (bulan aktif)",
             sort=[{"field": col_field("dim_tanggal", "minggu_ke"), "direction": "Ascending"}],
             objects={"labels": [{"properties": {"show": lit("true")}}]},
         ),
     ]
 
     # =================== HALAMAN 2: PRODUK DAN KATEGORI ===================
-    p2_visuals = [
-        make_textbox(
-            "p2_hdr", 0, 0, 1280, 52, 0,
-            "VINJI MART — PRODUK DAN KATEGORI",
-            "Omzet kumulatif = harga jual terbaru × stok terjual sejak barang terdaftar (perkiraan, bukan omzet nota) | 10 Barang Teratas, Kategori, Pareto 80/20",
-        ),
-        make_slicer("p2_slc_kat", 16, 62, 310, 90, 1, "dim_barang", "kategori", "Filter Kategori"),
-        make_kpi_card("p2_kpi_omzetkum", 338, 62, 304, 90, 2, "Omzet Kumulatif", "Omzet Kumulatif Barang (Perkiraan)", "#0F2942", font_size=20),
-        make_kpi_card("p2_kpi_pareto", 654, 62, 296, 90, 3, "Jumlah Barang Pareto 80%", "Barang Penyumbang 80% Omzet", "#1E6091", font_size=22),
-        make_kpi_card("p2_kpi_paretopct", 962, 62, 302, 90, 4, "Porsi Barang Pareto 80%", "Porsi SKU Pareto 80%", "#0F766E", font_size=22),
-        # Row 2: Top 10 Bar Chart + Treemap Kategori
+    p2_visuals = header("p2", "Vinji Mart | Produk dan Kategori",
+                        "Omzet kumulatif adalah perkiraan: harga jual terbaru dikali stok terjual sejak barang terdaftar") + [
+        make_slicer("p2_slc_kat", 16, 62, 310, 74, 1, "dim_barang", "kategori", "Filter Kategori"),
+        make_kpi_card("p2_kpi_omzetkum", 338, 62, 224, 74, 2, "Omzet Kumulatif", "Omzet Kumulatif (Perkiraan)", "#0F2942", font_size=15),
+        make_kpi_card("p2_kpi_pareto", 572, 62, 224, 74, 3, "Jumlah Barang Pareto 80%", "Barang Penyumbang 80% Omzet", "#1E6091", font_size=17),
+        make_kpi_card("p2_kpi_paretopct", 806, 62, 224, 74, 4, "Porsi Barang Pareto 80%", "Porsi dari Seluruh Barang", "#0F766E", font_size=17),
+        make_kpi_card("p2_kpi_kritis", 1040, 62, 224, 74, 5, "Jumlah Stok Kritis", "Barang Laris Stok Kritis", "#C2410C", "#FED7AA", font_size=17),
+        make_text_card("p2_st_kritis", 1040, 138, 224, 24, 6, "Status Stok Kritis", font_size=8.5, color="#475569", transparent=True),
         make_visual(
-            "p2_bar_top10", 16, 164, 618, 306, 5,
+            "p2_bar_top10", 16, 164, 618, 306, 7,
             "clusteredBarChart",
             {
                 "Category": {"projections": [col_proj("dim_barang", "nama_barang", "Nama Barang")]},
                 "Y": {"projections": [meas_proj("_Measures", "Omzet Top 10 Barang", "Omzet Kumulatif")]},
             },
-            title="10 Barang Teratas Berdasarkan Omzet Kumulatif (Perkiraan)",
+            title="10 barang dengan omzet kumulatif terbesar (perkiraan)",
             sort=[{"field": meas_field("_Measures", "Omzet Top 10 Barang"), "direction": "Descending"}],
             objects={
                 "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8D")}}],
@@ -1336,54 +1482,88 @@ def build_report():
             },
         ),
         make_visual(
-            "p2_tree_kat", 646, 164, 618, 306, 6,
-            "treemap",
+            "p2_bar_kat", 646, 164, 618, 306, 8,
+            "clusteredBarChart",
             {
-                "Group": {"projections": [col_proj("dim_barang", "kategori", "Kategori")]},
-                "Values": {"projections": [meas_proj("_Measures", "Omzet Kumulatif")]},
+                "Category": {"projections": [col_proj("dim_barang", "kategori", "Kategori")]},
+                "Y": {"projections": [meas_proj("_Measures", "Omzet Kumulatif")]},
             },
-            title="Treemap Kontribusi Omzet Kumulatif (Perkiraan) per Kategori",
-            objects={"labels": [{"properties": {"show": lit("true")}}]},
+            title="Omzet kumulatif per kategori (perkiraan)",
+            sort=[{"field": meas_field("_Measures", "Omzet Kumulatif"), "direction": "Descending"}],
+            objects={
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("8D")}}],
+                "categoryAxis": [{"properties": {"fontSize": lit("8D"), "showAxisTitle": lit("false")}}],
+                "valueAxis": [{"properties": {"showAxisTitle": lit("false")}}],
+            },
         ),
-        # Row 3: Diagram Pareto (Combo Column + Cumulative % Line)
         make_visual(
-            "p2_pareto", 16, 482, 1248, 224, 7,
+            "p2_pareto", 16, 482, 618, 224, 9,
             "lineClusteredColumnComboChart",
             {
                 "Category": {"projections": [col_proj("dim_barang", "peringkat_omzet", "Peringkat Barang")]},
                 "Y": {"projections": [meas_proj("_Measures", "Omzet Kumulatif")]},
                 "Y2": {"projections": [meas_proj("_Measures", "% Kumulatif Peringkat", "% Kumulatif")]},
             },
-            title="Diagram Pareto Omzet Kumulatif (Perkiraan) per Peringkat Barang (Kolom: Omzet | Garis: % Kumulatif)",
+            title="Pareto omzet kumulatif per peringkat barang (garis: % kumulatif)",
             sort=[{"field": col_field("dim_barang", "peringkat_omzet"), "direction": "Ascending"}],
             objects={"categoryAxis": [{"properties": {"axisType": lit("'Scalar'")}}]},
+        ),
+        make_visual(
+            "p2_tbl_kritis", 646, 482, 618, 224, 10,
+            "tableEx",
+            {
+                "Values": {
+                    "projections": [
+                        col_proj("dim_barang", "nama_barang", "Nama Barang"),
+                        col_proj("dim_barang", "kategori", "Kategori"),
+                        col_proj("fact_persediaan_snapshot", "stok_terjual", "Terjual"),
+                        col_proj("fact_persediaan_snapshot", "stok_sisa", "Sisa"),
+                        meas_proj("_Measures", "Omzet Kumulatif", "Omzet Kumulatif"),
+                    ]
+                }
+            },
+            title="Barang laris berstok kritis: cek rak lalu pesan ulang (urut omzet)",
+            objects={"columnWidth": [{"properties": {"value": lit("190D")}, "selector": {"metadata": "dim_barang.nama_barang"}}, {"properties": {"value": lit("125D")}, "selector": {"metadata": "dim_barang.kategori"}}, {"properties": {"value": lit("62D")}, "selector": {"metadata": "fact_persediaan_snapshot.stok_terjual"}}, {"properties": {"value": lit("52D")}, "selector": {"metadata": "fact_persediaan_snapshot.stok_sisa"}}, {"properties": {"value": lit("122D")}, "selector": {"metadata": "_Measures.Omzet Kumulatif"}}]},
+            sort=[{"field": meas_field("_Measures", "Omzet Kumulatif"), "direction": "Descending"}],
+            filter_config=bool_true_filter("p2_kritis", "fact_persediaan_snapshot", "flag_stok_kritis"),
         ),
     ]
 
     # =================== HALAMAN 3: PERSEDIAAN ===================
-    p3_visuals = [
-        make_textbox(
-            "p3_hdr", 0, 0, 1280, 52, 0,
-            "VINJI MART — PERSEDIAAN & RISIKO STOK",
-            "Pemantauan Nilai Aset Persediaan, Days of Inventory (DOI), Dead Stock (≥ 90 Hari), dan Stok Kritis",
-        ),
+    p3_visuals = header("p3", "Vinji Mart | Persediaan dan Risiko Stok",
+                        "Nilai persediaan, Days of Inventory, dead stock, dan porsi modal per kategori") + [
         make_slicer("p3_slc_kat", 16, 60, 320, 56, 1, "dim_barang", "kategori", "Filter Kategori"),
         make_slicer("p3_slc_snap", 348, 60, 250, 56, 2, "fact_persediaan_snapshot", "tanggal_snapshot", "Tanggal Snapshot"),
         make_textbox(
             "p3_note", 610, 60, 654, 56, 3,
-            "Kriteria Penandaan Persediaan (Sesuai M2 & M3)",
-            "Dead Stock: stok terjual = 0 & umur ≥ 90 hari | Stok Kritis: 20% barang terlaris (kuantil 0,8) & stok sisa ≤ 2",
-            bg="#FFFBEB", title_color="#92400E", sub_color="#475569", title_size="9.5pt", sub_size="8.5pt", border=True,
+            "Stok menurut sistem belum sama dengan stok fisik",
+            "Barang masuk belum dicatat, jadi angka ini indikasi awal sampai stok opname. DOI untuk seluruh toko.",
+            bg="#FFFBEB", title_color="#92400E", sub_color="#475569", title_size="9.5pt", sub_size="8pt", border=True,
         ),
-        # 5 KPI Cards
-        make_kpi_card("p3_kpi_nilai", 16, 126, 240, 94, 4, "Nilai Persediaan", "Nilai Persediaan (Modal)", "#0F2942", font_size=19),
-        make_kpi_card("p3_kpi_doi", 268, 126, 240, 94, 5, "Days of Inventory", "Days of Inventory (DOI)", "#1E6091", font_size=20),
-        make_kpi_card("p3_kpi_dead_cnt", 520, 126, 240, 94, 6, "Jumlah Dead Stock", "Jumlah Barang Dead Stock", "#B91C1C", "#FECACA", font_size=22),
-        make_kpi_card("p3_kpi_dead_mod", 772, 126, 240, 94, 7, "Modal Dead Stock", "Modal Tertahan Dead Stock", "#B91C1C", "#FECACA", font_size=19),
-        make_kpi_card("p3_kpi_kritis", 1024, 126, 240, 94, 8, "Jumlah Stok Kritis", "Barang Laris Stok Kritis", "#C2410C", "#FED7AA", font_size=22),
-        # Row 2: Two Action Tables (Dead Stock & Stok Kritis)
+        make_kpi_card("p3_kpi_nilai", 16, 124, 303, 80, 4, "Nilai Persediaan", "Nilai Persediaan (Modal)", "#0F2942", font_size=18),
+        make_kpi_card("p3_kpi_doi", 331, 124, 303, 80, 5, "Days of Inventory", "Days of Inventory (Seluruh Toko)", "#1E6091", font_size=18),
+        make_kpi_card("p3_kpi_dead_cnt", 646, 124, 303, 80, 6, "Jumlah Dead Stock", "Jumlah Barang Dead Stock", "#B91C1C", "#FECACA", font_size=19),
+        make_kpi_card("p3_kpi_dead_mod", 961, 124, 303, 80, 7, "Modal Dead Stock", "Modal Tertahan Dead Stock", "#B91C1C", "#FECACA", font_size=18),
+        make_text_card("p3_st_doi", 331, 205, 303, 22, 8, "Status DOI", font_size=8.5, color="#475569", transparent=True),
+        make_text_card("p3_st_dead", 646, 205, 303, 22, 9, "Status Dead Stock", font_size=8.5, color="#475569", transparent=True),
         make_visual(
-            "p3_tbl_dead", 16, 232, 618, 474, 9,
+            "p3_bar_modal", 16, 236, 618, 470, 10,
+            "clusteredBarChart",
+            {
+                "Category": {"projections": [col_proj("dim_barang", "kategori", "Kategori")]},
+                "Y": {"projections": [meas_proj("_Measures", "% Modal Kategori", "Porsi Modal"),
+                                      meas_proj("_Measures", "% Omzet Kategori", "Porsi Omzet")]},
+            },
+            title="Porsi modal dibanding porsi omzet per kategori (urut porsi modal)",
+            sort=[{"field": meas_field("_Measures", "% Modal Kategori"), "direction": "Descending"}],
+            objects={
+                "labels": [{"properties": {"show": lit("true"), "fontSize": lit("7.5D")}}],
+                "categoryAxis": [{"properties": {"fontSize": lit("8D"), "showAxisTitle": lit("false")}}],
+                "valueAxis": [{"properties": {"showAxisTitle": lit("false")}}],
+            },
+        ),
+        make_visual(
+            "p3_tbl_dead", 646, 236, 618, 470, 11,
             "tableEx",
             {
                 "Values": {
@@ -1396,48 +1576,24 @@ def build_report():
                     ]
                 }
             },
-            title="Daftar Dead Stock — Prioritas Obral / Bundling (Urut Modal Terbesar)",
+            title="Dead stock (terjual 0, umur 90 hari atau lebih): bahan obral atau retur",
             objects={"columnWidth": [{"properties": {"value": lit("190D")}, "selector": {"metadata": "dim_barang.nama_barang"}}, {"properties": {"value": lit("130D")}, "selector": {"metadata": "dim_barang.kategori"}}, {"properties": {"value": lit("62D")}, "selector": {"metadata": "fact_persediaan_snapshot.stok_sisa"}}, {"properties": {"value": lit("78D")}, "selector": {"metadata": "fact_persediaan_snapshot.umur_hari"}}, {"properties": {"value": lit("112D")}, "selector": {"metadata": "_Measures.Nilai Persediaan"}}]},
             sort=[{"field": meas_field("_Measures", "Nilai Persediaan"), "direction": "Descending"}],
             filter_config=bool_true_filter("p3_dead", "fact_persediaan_snapshot", "flag_dead_stock"),
         ),
-        make_visual(
-            "p3_tbl_kritis", 646, 232, 618, 474, 10,
-            "tableEx",
-            {
-                "Values": {
-                    "projections": [
-                        col_proj("dim_barang", "nama_barang", "Nama Barang"),
-                        col_proj("dim_barang", "kategori", "Kategori"),
-                        col_proj("fact_persediaan_snapshot", "stok_terjual", "Terjual"),
-                        col_proj("fact_persediaan_snapshot", "stok_sisa", "Stok Sisa"),
-                        meas_proj("_Measures", "Omzet Kumulatif", "Omzet Kumulatif"),
-                    ]
-                }
-            },
-            title="Daftar Barang Laris Berstok Kritis — Prioritas Restock (Urut Omzet)",
-            objects={"columnWidth": [{"properties": {"value": lit("185D")}, "selector": {"metadata": "dim_barang.nama_barang"}}, {"properties": {"value": lit("125D")}, "selector": {"metadata": "dim_barang.kategori"}}, {"properties": {"value": lit("62D")}, "selector": {"metadata": "fact_persediaan_snapshot.stok_terjual"}}, {"properties": {"value": lit("66D")}, "selector": {"metadata": "fact_persediaan_snapshot.stok_sisa"}}, {"properties": {"value": lit("122D")}, "selector": {"metadata": "_Measures.Omzet Kumulatif"}}]},
-            sort=[{"field": meas_field("_Measures", "Omzet Kumulatif"), "direction": "Descending"}],
-            filter_config=bool_true_filter("p3_kritis", "fact_persediaan_snapshot", "flag_stok_kritis"),
-        ),
     ]
 
     # =================== HALAMAN 4: KONTROL HARGA DAN KUALITAS DATA ===================
-    p4_visuals = [
-        make_textbox(
-            "p4_hdr", 0, 0, 1280, 52, 0,
-            "VINJI MART — KONTROL HARGA DAN KUALITAS DATA",
-            "Audit Barang Margin ≤ 0%, Kelengkapan Kategorisasi ETL, dan Deteksi Anomali Stok Gudang Negatif",
-        ),
+    p4_visuals = header("p4", "Vinji Mart | Kontrol Harga dan Kualitas Data",
+                        "Barang bermargin 0% atau negatif, kelengkapan kategori, dan stok gudang negatif") + [
         make_slicer("p4_slc_kat", 16, 60, 320, 56, 1, "dim_barang", "kategori", "Filter Kategori"),
         make_slicer("p4_slc_src", 348, 60, 260, 56, 2, "dim_barang", "kategori_sumber", "Sumber Kategori"),
         make_textbox(
             "p4_note", 620, 60, 644, 56, 3,
-            "Peningkatan Kualitas Data Melalui ETL",
-            "Kelengkapan kategori naik dari 18,0% (DiaTa Kasir) → 93,8% (2.254 aturan + 16 manual; ketepatan uji 94%)",
-            bg="#ECFDF5", title_color="#065F46", sub_color="#334155", title_size="9.5pt", sub_size="8.5pt", border=True,
+            "Kualitas data barang",
+            "Kategori bawaan DiaTa Kasir hanya terisi 18,0%. ETL menetapkan ulang kategori; target Milestone 2: 100%.",
+            bg="#ECFDF5", title_color="#065F46", sub_color="#334155", title_size="9.5pt", sub_size="8pt", border=True,
         ),
-        # Row 1: Gauge Kelengkapan Kategori + Card Margin <= 0 + Card Stok Gudang Negatif
         make_visual(
             "p4_gauge_kat", 16, 128, 412, 198, 4,
             "gauge",
@@ -1445,15 +1601,15 @@ def build_report():
                 "Y": {"projections": [meas_proj("_Measures", "Kelengkapan Kategori %")]},
                 "MinValue": {"projections": [meas_proj("_Measures", "Batas Min Gauge")]},
                 "MaxValue": {"projections": [meas_proj("_Measures", "Batas Maks Gauge")]},
-                "TargetValue": {"projections": [meas_proj("_Measures", "Target Kelengkapan")]},
             },
-            title="Gauge Kelengkapan Kategori Barang (Target 95%)",
+            title="Kelengkapan kategori barang (target 100%)",
         ),
-        make_kpi_card("p4_kpi_harga", 440, 128, 406, 198, 5, "Barang Margin <= 0", "Jumlah Barang Harga Jual ≤ Harga Beli", "#B91C1C", "#FECACA", font_size=36),
-        make_kpi_card("p4_kpi_gudang", 858, 128, 406, 198, 6, "Stok Gudang Negatif", "Jumlah Barang Stok Gudang Negatif", "#C2410C", "#FED7AA", font_size=36),
-        # Row 2: Table 63 Barang Margin <= 0
+        make_kpi_card("p4_kpi_harga", 440, 128, 406, 170, 5, "Barang Margin <= 0", "Barang dengan Harga Jual ≤ Harga Beli", "#B91C1C", "#FECACA", font_size=34),
+        make_kpi_card("p4_kpi_gudang", 858, 128, 406, 170, 6, "Stok Gudang Negatif", "Barang dengan Stok Gudang Negatif", "#C2410C", "#FED7AA", font_size=34),
+        make_text_card("p4_st_harga", 440, 300, 406, 24, 7, "Status Harga", font_size=8.5, color="#475569", transparent=True),
+        make_text_card("p4_st_gudang", 858, 300, 406, 24, 8, "Status Gudang", font_size=8.5, color="#475569", transparent=True),
         make_visual(
-            "p4_tbl_harga", 16, 338, 1248, 368, 7,
+            "p4_tbl_harga", 16, 338, 1248, 368, 9,
             "tableEx",
             {
                 "Values": {
@@ -1468,7 +1624,7 @@ def build_report():
                     ]
                 }
             },
-            title="Daftar Barang dengan Harga Jual ≤ Harga Beli (Margin ≤ 0%) — Prioritas Koreksi Harga",
+            title="Barang dengan harga jual sama dengan atau di bawah harga beli (urut stok terjual)",
             objects={"columnWidth": [{"properties": {"value": lit("150D")}, "selector": {"metadata": "dim_barang.kode_barang"}}, {"properties": {"value": lit("330D")}, "selector": {"metadata": "dim_barang.nama_barang"}}, {"properties": {"value": lit("210D")}, "selector": {"metadata": "dim_barang.kategori"}}, {"properties": {"value": lit("120D")}, "selector": {"metadata": "fact_persediaan_snapshot.harga_beli"}}, {"properties": {"value": lit("120D")}, "selector": {"metadata": "fact_persediaan_snapshot.harga_jual"}}, {"properties": {"value": lit("110D")}, "selector": {"metadata": "fact_persediaan_snapshot.margin_persen"}}, {"properties": {"value": lit("120D")}, "selector": {"metadata": "fact_persediaan_snapshot.stok_terjual"}}]},
             sort=[{"field": col_field("fact_persediaan_snapshot", "stok_terjual"), "direction": "Descending"}],
             filter_config={"filters": bool_true_filter("p4_harga", "fact_persediaan_snapshot", "flag_harga_salah")["filters"]
@@ -1486,7 +1642,8 @@ def build_report():
         {
             "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
             "pageOrder": [pid1, pid2, pid3, pid4],
-            "activePageName": pid1,
+            # halaman pembuka; VINJI_HALAMAN=1..4 dipakai saat mengambil screenshot tiap halaman
+            "activePageName": [pid1, pid2, pid3, pid4][int(os.environ.get("VINJI_HALAMAN", "1")) - 1],
         },
     )
 
@@ -1494,9 +1651,13 @@ def build_report():
 def build_pbip():
     if OUT.exists():
         # Remove only generated PBIP artifacts (keep any user-saved .pbix!)
+        # folder .pbi (cache data hasil Refresh, pengaturan lokal) dipertahankan agar data tidak perlu dimuat ulang
         for p in [OUT / f"{NAME}.pbip", MODEL_DIR, REPORT_DIR]:
             if p.is_dir():
-                shutil.rmtree(p)
+                for anak in p.iterdir():
+                    if anak.name == ".pbi":
+                        continue
+                    shutil.rmtree(anak) if anak.is_dir() else anak.unlink()
             elif p.exists():
                 p.unlink()
     OUT.mkdir(parents=True, exist_ok=True)

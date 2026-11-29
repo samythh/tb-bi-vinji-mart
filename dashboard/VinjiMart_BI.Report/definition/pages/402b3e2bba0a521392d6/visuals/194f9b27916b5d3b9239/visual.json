@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "194f9b27916b5d3b9239",
   "position": {
-    "x": 220,
-    "y": 126,
+    "x": 196,
+    "y": 124,
     "z": 6,
-    "height": 96,
-    "width": 186,
+    "height": 80,
+    "width": 170,
     "tabOrder": 6
   },
   "visual": {
@@ -23,11 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Laba Kotor"
+                  "Property": "Laba Kotor Bulan Aktif"
                 }
               },
-              "queryRef": "_Measures.Laba Kotor",
-              "nativeQueryRef": "Laba Kotor",
+              "queryRef": "_Measures.Laba Kotor Bulan Aktif",
+              "nativeQueryRef": "Laba Kotor Bulan Aktif",
               "displayName": "Laba Kotor"
             }
           ]
@@ -52,7 +52,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "18D"
+                  "Value": "16D"
                 }
               }
             },

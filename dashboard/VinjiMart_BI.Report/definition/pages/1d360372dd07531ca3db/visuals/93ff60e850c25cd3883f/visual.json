@@ -4,10 +4,10 @@
   "position": {
     "x": 16,
     "y": 482,
-    "z": 7,
+    "z": 9,
     "height": 224,
-    "width": 1248,
-    "tabOrder": 7
+    "width": 618,
+    "tabOrder": 9
   },
   "visual": {
     "visualType": "lineClusteredColumnComboChart",
@@ -193,7 +193,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Diagram Pareto Omzet Kumulatif (Perkiraan) per Peringkat Barang (Kolom: Omzet | Garis: % Kumulatif)'"
+                  "Value": "'Pareto omzet kumulatif per peringkat barang (garis: % kumulatif)'"
                 }
               }
             },

@@ -3,10 +3,10 @@
   "name": "6bb7e5aebe80526fa0aa",
   "position": {
     "x": 16,
-    "y": 126,
+    "y": 124,
     "z": 5,
-    "height": 96,
-    "width": 194,
+    "height": 80,
+    "width": 170,
     "tabOrder": 5
   },
   "visual": {
@@ -23,12 +23,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Total Omzet"
+                  "Property": "Omzet Bulan Aktif"
                 }
               },
-              "queryRef": "_Measures.Total Omzet",
-              "nativeQueryRef": "Total Omzet",
-              "displayName": "Total Omzet"
+              "queryRef": "_Measures.Omzet Bulan Aktif",
+              "nativeQueryRef": "Omzet Bulan Aktif",
+              "displayName": "Omzet"
             }
           ]
         }
@@ -52,7 +52,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "18D"
+                  "Value": "16D"
                 }
               }
             },

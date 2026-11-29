@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "0b961757222d54e3b32c",
   "position": {
-    "x": 16,
-    "y": 232,
-    "z": 9,
-    "height": 474,
+    "x": 646,
+    "y": 236,
+    "z": 11,
+    "height": 470,
     "width": 618,
-    "tabOrder": 9
+    "tabOrder": 11
   },
   "visual": {
     "visualType": "tableEx",
@@ -275,7 +275,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Daftar Dead Stock — Prioritas Obral / Bundling (Urut Modal Terbesar)'"
+                  "Value": "'Dead stock (terjual 0, umur 90 hari atau lebih): bahan obral atau retur'"
                 }
               }
             },

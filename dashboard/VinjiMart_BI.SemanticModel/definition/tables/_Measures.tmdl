@@ -223,7 +223,9 @@ table _Measures
 		displayFolder: 03 Persediaan
 		lineageTag: 1d15f959-596a-57ed-9ecf-c6cd57490b9a
 
-	measure 'Days of Inventory' = DIVIDE([Nilai Persediaan], [HPP Harian Asli], 0)
+	/// DOI hanya bermakna untuk seluruh toko: laporan penjualan tidak memuat barang per nota,
+	/// sehingga modal harian per kategori tidak dapat dihitung. Filter barang diabaikan.
+	measure 'Days of Inventory' = DIVIDE(CALCULATE([Nilai Persediaan], REMOVEFILTERS(dim_barang)), [HPP Harian Asli], 0)
 		formatString: #,0.00" hari"
 		displayFolder: 03 Persediaan
 		lineageTag: 7652f933-5e3d-5e56-a0f1-323a1d9ca70d
@@ -283,7 +285,7 @@ table _Measures
 		displayFolder: 04 Kualitas & Harga
 		lineageTag: b8eda13d-ee3b-5fe8-bda1-cf5399e06f2e
 
-	measure 'Target Kelengkapan' = 0.95
+	measure 'Target Kelengkapan' = 1
 		formatString: 0%
 		displayFolder: 04 Kualitas & Harga
 		lineageTag: 65aeda74-c9b1-5cdd-a818-fcfb251c6f41
@@ -294,6 +296,113 @@ table _Measures
 		formatString: #,0
 		displayFolder: 04 Kualitas & Harga
 		lineageTag: 3050c6a9-6ee9-5f46-9c5d-cfb50e130bc7
+
+	/// Bulan aktif = bulan transaksi terakhir pada pilihan slicer (tanpa pilihan: bulan terakhir data).
+	/// Filter baris visual (hari, minggu ke-, kelompok nilai) diabaikan saat mencari bulan aktif.
+	measure 'Bulan Aktif' =
+			VAR MaxId = CALCULATE(MAX(fact_penjualan_nota[id_tanggal]), ALLSELECTED(dim_tanggal), ALLSELECTED(fact_penjualan_nota))
+			RETURN LOOKUPVALUE(dim_tanggal[tahun_bulan], dim_tanggal[id_tanggal], MaxId)
+		isHidden
+		displayFolder: 01 Penjualan
+		lineageTag: 6f13acde-2cda-59c5-9a74-1fef655b6bbb
+
+	measure 'Omzet Bulan Aktif' = VAR b = [Bulan Aktif] RETURN CALCULATE([Total Omzet], dim_tanggal[tahun_bulan] = b)
+		formatString: "Rp "#,0
+		displayFolder: 01 Penjualan
+		lineageTag: 3ddbebf2-d483-58f8-b9d9-9dac47566a40
+
+	measure 'Laba Kotor Bulan Aktif' = VAR b = [Bulan Aktif] RETURN CALCULATE([Laba Kotor], dim_tanggal[tahun_bulan] = b)
+		formatString: "Rp "#,0
+		displayFolder: 01 Penjualan
+		lineageTag: 90fc6f56-e283-5712-9c6b-fbcef4813caf
+
+	measure 'Margin Bulan Aktif' = DIVIDE([Laba Kotor Bulan Aktif], [Omzet Bulan Aktif])
+		formatString: 0.00%
+		displayFolder: 01 Penjualan
+		lineageTag: 3464a11d-87ed-5dd7-b296-2ceb59b14329
+
+	measure 'Nota Bulan Aktif' = VAR b = [Bulan Aktif] RETURN CALCULATE([Jumlah Nota], dim_tanggal[tahun_bulan] = b)
+		formatString: #,0
+		displayFolder: 01 Penjualan
+		lineageTag: e4664903-9c83-5a7e-ab7a-26cceb34d4b5
+
+	measure 'AOV Bulan Aktif' = DIVIDE([Omzet Bulan Aktif], [Nota Bulan Aktif])
+		formatString: "Rp "#,0
+		displayFolder: 01 Penjualan
+		lineageTag: 8b516c67-2bf2-5247-829e-883c2e6e4c51
+
+	measure 'Nota per Hari Bulan Aktif' = VAR b = [Bulan Aktif] RETURN CALCULATE([Nota per Hari], dim_tanggal[tahun_bulan] = b)
+		formatString: #,0.0
+		displayFolder: 01 Penjualan
+		lineageTag: 217ef8c5-44e4-5491-b42a-1ad37236685f
+
+	measure '% Omzet Kategori' = DIVIDE([Omzet Kumulatif], CALCULATE([Omzet Kumulatif], ALLSELECTED(dim_barang)))
+		formatString: 0.0%
+		displayFolder: 03 Persediaan
+		lineageTag: be6486f8-a20d-5fce-a005-58875e4c0569
+
+	measure '% Modal Kategori' = DIVIDE([Nilai Persediaan], CALCULATE([Nilai Persediaan], ALLSELECTED(dim_barang)))
+		formatString: 0.0%
+		displayFolder: 03 Persediaan
+		lineageTag: 68bf3189-6791-57b5-a78d-85ba4ae0c76d
+
+	measure 'Periode KPI' =
+			VAR b = [Bulan Aktif]
+			VAR MaxId = CALCULATE(MAX(fact_penjualan_nota[id_tanggal]), ALLSELECTED(dim_tanggal), ALLSELECTED(fact_penjualan_nota))
+			VAR tgl = LOOKUPVALUE(dim_tanggal[tanggal], dim_tanggal[id_tanggal], MaxId)
+			VAR sumberIni = CALCULATE(IF(DISTINCTCOUNT(fact_penjualan_nota[sumber_data]) > 1, "asli dan sintetis", MAX(fact_penjualan_nota[sumber_data])), dim_tanggal[tahun_bulan] = b)
+			VAR bLalu = IF(ISBLANK(tgl), BLANK(), FORMAT(EDATE(tgl, -1), "yyyy-mm"))
+			VAR bTahunLalu = IF(ISBLANK(tgl), BLANK(), FORMAT(EDATE(tgl, -12), "yyyy-mm"))
+			VAR sumberBanding = CALCULATE(MAX(fact_penjualan_nota[sumber_data]), REMOVEFILTERS(fact_penjualan_nota[sumber_data]), REMOVEFILTERS(dim_tanggal), dim_tanggal[tahun_bulan] = bLalu || dim_tanggal[tahun_bulan] = bTahunLalu)
+			RETURN IF(ISBLANK(tgl), "Bulan aktif: tidak ada transaksi pada pilihan ini",
+			    "Bulan aktif: " & FORMAT(tgl, "mmmm yyyy") & " (data " & sumberIni & "). Pembanding Growth: data " & sumberBanding & ".")
+		displayFolder: 05 Teks Tampilan
+		lineageTag: 85ebe462-5bac-56c3-92fc-a4fd7cddb92d
+
+	measure 'Info Data' =
+			VAR d1 = MAXX(ALL(fact_penjualan_nota), fact_penjualan_nota[id_tanggal])
+			VAR d2 = MAXX(ALL(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot])
+			VAR t1 = DATE(INT(d1 / 10000), MOD(INT(d1 / 100), 100), MOD(d1, 100))
+			VAR t2 = DATE(INT(d2 / 10000), MOD(INT(d2 / 100), 100), MOD(d2, 100))
+			RETURN "Penjualan sampai " & FORMAT(t1, "d mmmm yyyy") & "  |  Stok per " & FORMAT(t2, "d mmmm yyyy")
+		displayFolder: 05 Teks Tampilan
+		lineageTag: d0dbcd69-4e0e-5f34-bded-703d36d467c8
+
+	measure 'Status Omzet' =
+			VAR v = [Omzet Bulan Aktif]
+			RETURN IF(ISBLANK(v), BLANK(), "Target Rp 27,6 juta: " & FORMAT(DIVIDE(v, 27600000), "0.0%") & " tercapai")
+		displayFolder: 05 Teks Tampilan
+		lineageTag: 8708fc0a-6da5-5f5d-8ae6-5c3e2300d9b9
+
+	measure 'Status Margin' =
+			VAR v = [Margin Bulan Aktif]
+			RETURN IF(ISBLANK(v), BLANK(), IF(v >= 0.15, "Target minimal 15%: tercapai", "Target minimal 15%: kurang " & FORMAT((0.15 - v) * 100, "0.00") & " poin"))
+		displayFolder: 05 Teks Tampilan
+		lineageTag: 29cde537-39d2-5ff8-988a-51902d2a2ec6
+
+	measure 'Status DOI' =
+			VAR v = [Days of Inventory]
+			RETURN IF(ISBLANK(v), BLANK(), IF(v <= 60, "Target maksimal 60 hari: tercapai", "Target maksimal 60 hari: lebih " & FORMAT(v - 60, "0") & " hari"))
+		displayFolder: 05 Teks Tampilan
+		lineageTag: e0f2cea0-bacf-5dd4-a14e-e07b3de3cae9
+
+	measure 'Status Dead Stock' =
+			IF(ISCROSSFILTERED(dim_barang), "Target berlaku untuk seluruh toko",
+			    IF([Jumlah Dead Stock] <= 80, "Target turun 50% (maks. 80): tercapai", "Target turun 50%: maksimal 80 barang"))
+		displayFolder: 05 Teks Tampilan
+		lineageTag: 76b3e5c9-adf6-5e48-9257-8a1eb54ffefa
+
+	measure 'Status Stok Kritis' = "Target: mendekati 0 barang"
+		displayFolder: 05 Teks Tampilan
+		lineageTag: ead9007c-592b-50c7-b30e-899cc9602d02
+
+	measure 'Status Harga' = "Target: 0 barang, perbaiki harga di DiaTa Kasir"
+		displayFolder: 05 Teks Tampilan
+		lineageTag: f1616166-22bc-5add-8885-77cac203301e
+
+	measure 'Status Gudang' = "Target: 0 barang setelah barang masuk dicatat"
+		displayFolder: 05 Teks Tampilan
+		lineageTag: 76ea799e-6dd7-5913-af25-0c706c7f350d
 
 	column _Dummy
 		dataType: int64

@@ -1,4 +1,4 @@
-# Dashboard Power BI — Vinji Mart (`VinjiMart_BI`)
+# Dashboard Power BI - Vinji Mart (`VinjiMart_BI`)
 
 Folder ini memuat proyek Power BI Desktop (**PBIP**, format **TMDL** + **PBIR**) untuk sistem Business Intelligence Vinji Mart, dibangun sesuai rancangan **Tabel 4.17 Milestone 3 (Design)**.
 
@@ -24,21 +24,44 @@ Folder ini memuat proyek Power BI Desktop (**PBIP**, format **TMDL** + **PBIR**)
 
 | Tabel | Peran | Relasi | Catatan |
 |---|---|---|---|
-| `dim_tanggal` | Dimensi waktu (730 baris, 2025–2026; ETL memperluas otomatis ke tahun penuh data terbaru) | 1 → * `fact_penjualan_nota[id_tanggal]`<br>1 → * `fact_persediaan_snapshot[id_tanggal_snapshot]` | Ditandai sebagai **Date Table** (`dataCategory: Time`, `isKey: tanggal`); `nama_hari` diurutkan oleh `hari`, `nama_bulan` diurutkan oleh `bulan`. |
+| `dim_tanggal` | Dimensi waktu (730 baris, 2025 sampai 2026; ETL memperluas otomatis ke tahun penuh data terbaru) | 1 → * `fact_penjualan_nota[id_tanggal]`<br>1 → * `fact_persediaan_snapshot[id_tanggal_snapshot]` | Ditandai sebagai **Date Table** (`dataCategory: Time`, `isKey: tanggal`); `nama_hari` diurutkan oleh `hari`, `nama_bulan` diurutkan oleh `bulan`. |
 | `dim_kasir` | Dimensi peran akun (2 baris: `Kasir`, `Admin`) | 1 → * `fact_penjualan_nota[id_kasir]` | Dua akun kasir digabung menjadi peran `Kasir`. |
 | `dim_barang` | Dimensi produk (2.421 baris, SCD Type 1) | 1 → * `fact_persediaan_snapshot[id_barang]` | Kategori terisi 93,8% (2.254 aturan + 16 manual). Kolom terhitung `peringkat_omzet` (peringkat omzet kumulatif pada snapshot terbaru) menjadi sumbu X kontinu diagram Pareto. |
 | `fact_penjualan_nota` | Fakta transaksi per nota (25.935 baris) | * → 1 `dim_tanggal`, `dim_kasir` | Ditambah kolom terhitung `kelompok_nilai_nota` & `urutan_kelompok_nilai` untuk histogram 5 rentang nilai nota. |
 | `fact_persediaan_snapshot` | Fakta snapshot persediaan (2.421 baris, 16 Nov 2026) | * → 1 `dim_barang`, `dim_tanggal` | Ditambah kolom terhitung `tanggal_snapshot = RELATED(dim_tanggal[tanggal])` untuk slicer tanggal snapshot dan `is_snapshot_terakhir` untuk filter tabel halaman 4. Fakta **semi-aditif**: semua kolom angka `summarizeBy: none`, measure selalu memakai satu snapshot (`[Snapshot Aktif]`). |
-| `_Measures` | Tabel khusus seluruh measure DAX (33 measure, termasuk `Snapshot Aktif` yang disembunyikan) | — | Dikelompokkan dalam 4 folder: `01 Penjualan`, `02 Produk & Pareto`, `03 Persediaan`, `04 Kualitas & Harga`. |
+| `_Measures` | Tabel khusus seluruh measure DAX (51 measure, termasuk `Snapshot Aktif` dan `Bulan Aktif` yang disembunyikan) | Tidak ada | Dikelompokkan dalam 5 folder: `01 Penjualan`, `02 Produk & Pareto`, `03 Persediaan`, `04 Kualitas & Harga`, `05 Teks Tampilan`. |
 
-## Daftar 4 Halaman Dashboard (Sesuai Tabel 4.17 Milestone 3)
+## Daftar 4 Halaman Dashboard
+
+Rancangan mengikuti Tabel 4.17 Milestone 3 dengan lima penyempurnaan hasil tinjauan pengguna (29 November 2026):
+kartu halaman 1 menampilkan bulan aktif, target Milestone 2 tampil di bawah kartu, treemap diganti grafik batang,
+tabel stok kritis pindah ke halaman 2 (boleh dilihat kasir), dan halaman 3 mendapat grafik porsi modal dibanding porsi omzet.
+Header setiap halaman menampilkan tanggal data terakhir (measure `Info Data`).
 
 | Halaman | Visual | Measure Utama | Slicer |
 |---|---|---|---|
-| **1. Ringkasan Penjualan** | 7 Kartu KPI; grafik garis omzet bulanan (`asli` vs `sintetis`); histogram nilai nota (5 rentang); kolom rata-rata nota per hari (Senin–Minggu); kolom rata-rata nota per minggu ke- (1–5) | `Total Omzet`, `Laba Kotor`, `Margin %`, `Jumlah Nota`, `AOV`, `Growth MoM`, `Growth YoY`, `Nota per Hari` | `tahun_bulan`, `sumber_data`, `peran` |
-| **2. Produk dan Kategori** | 3 Kartu KPI; grafik batang 10 barang teratas; treemap kategori; diagram Pareto per `peringkat_omzet` (kolom `Omzet Kumulatif` + garis `% Kumulatif Peringkat`) | `Omzet Kumulatif`, `Omzet Top 10 Barang`, `% Kumulatif`, `Jumlah Barang Pareto 80%`, `Porsi Barang Pareto 80%` | `kategori` |
-| **3. Persediaan** | 5 Kartu KPI; tabel *Dead Stock* (`flag_dead_stock = TRUE`); tabel *Stok Kritis* (`flag_stok_kritis = TRUE`) | `Nilai Persediaan`, `Days of Inventory`, `Jumlah Dead Stock`, `Modal Dead Stock`, `Jumlah Stok Kritis` | `kategori`, `tanggal_snapshot` |
-| **4. Kontrol Harga dan Kualitas** | Gauge kelengkapan kategori (target 95%); kartu `Barang Margin <= 0`; kartu `Stok Gudang Negatif`; tabel 63 barang dengan `flag_harga_salah = TRUE` dan `is_snapshot_terakhir = TRUE` | `Kelengkapan Kategori %`, `Barang Margin <= 0`, `Stok Gudang Negatif` | `kategori`, `kategori_sumber` |
+| **1. Ringkasan Penjualan** | Kotak bulan aktif; 7 kartu KPI bulan aktif dengan baris target omzet dan margin; garis omzet bulanan asli dan sintetis (drill down ke tanggal, tooltip laba, margin, nota); sebaran nilai nota; rata-rata nota per hari menurut hari dan minggu ke- (bulan aktif) | `Omzet Bulan Aktif`, `Laba Kotor Bulan Aktif`, `Margin Bulan Aktif`, `Nota Bulan Aktif`, `AOV Bulan Aktif`, `Growth MoM`, `Growth YoY`, `Nota per Hari Bulan Aktif`, `Periode KPI`, `Status Omzet`, `Status Margin` | `tahun_bulan`, `sumber_data`, `peran` |
+| **2. Produk dan Kategori** | 4 kartu (omzet kumulatif, barang Pareto, porsi, stok kritis dengan target); batang 10 barang teratas; batang omzet per kategori; diagram Pareto; tabel barang laris berstok kritis | `Omzet Kumulatif`, `Omzet Top 10 Barang`, `% Kumulatif Peringkat`, `Jumlah Barang Pareto 80%`, `Porsi Barang Pareto 80%`, `Jumlah Stok Kritis` | `kategori` |
+| **3. Persediaan** | Kotak peringatan akurasi stok; 4 kartu dengan target DOI dan dead stock; batang porsi modal dan porsi omzet per kategori; tabel dead stock | `Nilai Persediaan`, `Days of Inventory` (seluruh toko), `Jumlah Dead Stock`, `Modal Dead Stock`, `% Modal Kategori`, `% Omzet Kategori`, `Status DOI`, `Status Dead Stock` | `kategori`, `tanggal_snapshot` |
+| **4. Kontrol Harga dan Kualitas** | Gauge kelengkapan kategori (target 100% sesuai Milestone 2); kartu barang margin ≤ 0 dan stok gudang negatif dengan target; tabel barang `flag_harga_salah = TRUE` pada `is_snapshot_terakhir = TRUE` | `Kelengkapan Kategori %`, `Barang Margin <= 0`, `Stok Gudang Negatif`, `Status Harga`, `Status Gudang` | `kategori`, `kategori_sumber` |
+
+### Measure tambahan (bulan aktif, porsi kategori, teks tampilan)
+```dax
+Bulan Aktif =   -- disembunyikan
+VAR MaxId = CALCULATE(MAX(fact_penjualan_nota[id_tanggal]), ALLSELECTED(dim_tanggal), ALLSELECTED(fact_penjualan_nota))
+RETURN LOOKUPVALUE(dim_tanggal[tahun_bulan], dim_tanggal[id_tanggal], MaxId)
+
+Omzet Bulan Aktif = VAR b = [Bulan Aktif] RETURN CALCULATE([Total Omzet], dim_tanggal[tahun_bulan] = b)
+-- pola yang sama: Laba Kotor Bulan Aktif, Nota Bulan Aktif, Nota per Hari Bulan Aktif
+Margin Bulan Aktif = DIVIDE([Laba Kotor Bulan Aktif], [Omzet Bulan Aktif])
+AOV Bulan Aktif = DIVIDE([Omzet Bulan Aktif], [Nota Bulan Aktif])
+
+% Omzet Kategori = DIVIDE([Omzet Kumulatif], CALCULATE([Omzet Kumulatif], ALLSELECTED(dim_barang)))
+% Modal Kategori = DIVIDE([Nilai Persediaan], CALCULATE([Nilai Persediaan], ALLSELECTED(dim_barang)))
+
+-- 05 Teks Tampilan: Periode KPI, Info Data, Status Omzet, Status Margin, Status DOI,
+-- Status Dead Stock, Status Stok Kritis, Status Harga, Status Gudang (lihat _Measures.tmdl)
+```
 
 ## Daftar Rumus Measure DAX (`_Measures`)
 
@@ -188,7 +211,7 @@ CALCULATE(
     fact_penjualan_nota[sumber_data] = "asli"
 )
 
-Days of Inventory = DIVIDE([Nilai Persediaan], [HPP Harian Asli], 0)
+Days of Inventory = DIVIDE(CALCULATE([Nilai Persediaan], REMOVEFILTERS(dim_barang)), [HPP Harian Asli], 0)   -- selalu seluruh toko
 Jumlah Dead Stock =
 VAR s = [Snapshot Aktif]
 RETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[id_tanggal_snapshot] = s, fact_persediaan_snapshot[flag_dead_stock] = TRUE())
@@ -215,7 +238,7 @@ RETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[i
 Kelengkapan Kategori % = DIVIDE(CALCULATE(COUNTROWS(dim_barang), dim_barang[kategori_sumber] <> "belum"), COUNTROWS(dim_barang), 0)
 Batas Min Gauge = 0
 Batas Maks Gauge = 1
-Target Kelengkapan = 0.95
+Target Kelengkapan = 1   -- target Milestone 2: 100%
 
 Stok Gudang Negatif =
 VAR s = [Snapshot Aktif]
@@ -243,7 +266,7 @@ RETURN CALCULATE(COUNTROWS(fact_persediaan_snapshot), fact_persediaan_snapshot[i
 | T15 | Hal. Persediaan (default) | `Days of Inventory` | `92,31 hari` |
 | T16 | Hal. Persediaan (default) | `Jumlah Dead Stock` | `161` |
 | T17 | Hal. Persediaan (default) | `Modal Dead Stock` | `Rp 7.864.322` |
-| T18 | Hal. Persediaan (default) | `Jumlah Stok Kritis` | `197` |
+| T18 | Hal. Produk dan Kategori (default) | `Jumlah Stok Kritis` | `197` |
 | T19 | Hal. Kontrol Harga (default) | `Barang Margin <= 0` | `63` |
 | T20 | Hal. Kontrol Harga (default) | `Stok Gudang Negatif` | `2.036` |
 | T21 | Hal. Produk & Kategori (default) | `Jumlah Barang Pareto 80%` | `506` |

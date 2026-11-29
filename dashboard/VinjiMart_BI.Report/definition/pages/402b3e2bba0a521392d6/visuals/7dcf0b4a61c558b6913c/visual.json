@@ -3,11 +3,11 @@
   "name": "7dcf0b4a61c558b6913c",
   "position": {
     "x": 784,
-    "y": 234,
-    "z": 13,
-    "height": 234,
+    "y": 236,
+    "z": 16,
+    "height": 232,
     "width": 480,
-    "tabOrder": 13
+    "tabOrder": 16
   },
   "visual": {
     "visualType": "clusteredColumnChart",
@@ -28,7 +28,7 @@
               },
               "queryRef": "fact_penjualan_nota.kelompok_nilai_nota",
               "nativeQueryRef": "kelompok_nilai_nota",
-              "displayName": "Rentang Nilai Nota"
+              "displayName": "Nilai Nota (Rp)"
             }
           ]
         },
@@ -42,11 +42,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Jumlah Nota"
+                  "Property": "Nota Bulan Aktif"
                 }
               },
-              "queryRef": "_Measures.Jumlah Nota",
-              "nativeQueryRef": "Jumlah Nota"
+              "queryRef": "_Measures.Nota Bulan Aktif",
+              "nativeQueryRef": "Nota Bulan Aktif",
+              "displayName": "Jumlah Nota"
             }
           ]
         }
@@ -174,7 +175,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Histogram Distribusi Nilai Nota'"
+                  "Value": "'Sebaran nilai nota (bulan aktif)'"
                 }
               }
             },

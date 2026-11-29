@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Peningkatan Kualitas Data Melalui ETL",
+                    "value": "Kualitas data barang",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9.5pt",
@@ -32,10 +32,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "Kelengkapan kategori naik dari 18,0% (DiaTa Kasir) → 93,8% (2.254 aturan + 16 manual; ketepatan uji 94%)",
+                    "value": "Kategori bawaan DiaTa Kasir hanya terisi 18,0%. ETL menetapkan ulang kategori; target Milestone 2: 100%.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "8.5pt",
+                      "fontSize": "8pt",
                       "color": "#334155"
                     }
                   }

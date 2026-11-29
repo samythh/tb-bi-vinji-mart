@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "4af38d5efed4577b92b6",
   "position": {
-    "x": 268,
-    "y": 126,
+    "x": 331,
+    "y": 124,
     "z": 5,
-    "height": 94,
-    "width": 240,
+    "height": 80,
+    "width": 303,
     "tabOrder": 5
   },
   "visual": {
@@ -28,7 +28,7 @@
               },
               "queryRef": "_Measures.Days of Inventory",
               "nativeQueryRef": "Days of Inventory",
-              "displayName": "Days of Inventory (DOI)"
+              "displayName": "Days of Inventory (Seluruh Toko)"
             }
           ]
         }
@@ -52,7 +52,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "20D"
+                  "Value": "18D"
                 }
               }
             },

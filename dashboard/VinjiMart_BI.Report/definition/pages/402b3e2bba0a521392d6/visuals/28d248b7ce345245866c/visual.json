@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "28d248b7ce345245866c",
   "position": {
-    "x": 578,
-    "y": 126,
+    "x": 556,
+    "y": 124,
     "z": 8,
-    "height": 96,
-    "width": 156,
+    "height": 80,
+    "width": 170,
     "tabOrder": 8
   },
   "visual": {
@@ -23,11 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Jumlah Nota"
+                  "Property": "Nota Bulan Aktif"
                 }
               },
-              "queryRef": "_Measures.Jumlah Nota",
-              "nativeQueryRef": "Jumlah Nota",
+              "queryRef": "_Measures.Nota Bulan Aktif",
+              "nativeQueryRef": "Nota Bulan Aktif",
               "displayName": "Jumlah Nota"
             }
           ]
@@ -52,7 +52,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "20D"
+                  "Value": "16D"
                 }
               }
             },

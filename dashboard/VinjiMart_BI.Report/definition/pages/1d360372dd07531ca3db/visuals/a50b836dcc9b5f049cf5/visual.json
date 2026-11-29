@@ -1,37 +1,18 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
-  "name": "125c73d9b2f25876b54b",
+  "name": "a50b836dcc9b5f049cf5",
   "position": {
-    "x": 646,
-    "y": 164,
-    "z": 6,
-    "height": 306,
-    "width": 618,
-    "tabOrder": 6
+    "x": 1040,
+    "y": 62,
+    "z": 5,
+    "height": 74,
+    "width": 224,
+    "tabOrder": 5
   },
   "visual": {
-    "visualType": "treemap",
+    "visualType": "card",
     "query": {
       "queryState": {
-        "Group": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_barang"
-                    }
-                  },
-                  "Property": "kategori"
-                }
-              },
-              "queryRef": "dim_barang.kategori",
-              "nativeQueryRef": "kategori",
-              "displayName": "Kategori"
-            }
-          ]
-        },
         "Values": {
           "projections": [
             {
@@ -42,11 +23,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Omzet Kumulatif"
+                  "Property": "Jumlah Stok Kritis"
                 }
               },
-              "queryRef": "_Measures.Omzet Kumulatif",
-              "nativeQueryRef": "Omzet Kumulatif"
+              "queryRef": "_Measures.Jumlah Stok Kritis",
+              "nativeQueryRef": "Jumlah Stok Kritis",
+              "displayName": "Barang Laris Stok Kritis"
             }
           ]
         }
@@ -56,10 +38,59 @@
       "labels": [
         {
           "properties": {
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#C2410C'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "17D"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
             "show": {
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#475569'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9.5D"
                 }
               }
             }
@@ -114,7 +145,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#E2E8F0'"
+                      "Value": "'#FED7AA'"
                     }
                   }
                 }
@@ -149,46 +180,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Treemap Kontribusi Omzet Kumulatif (Perkiraan) per Kategori'"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#0F2942'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
-                }
-              }
-            },
-            "bold": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "fontFamily": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Segoe UI'"
+                  "Value": "false"
                 }
               }
             }

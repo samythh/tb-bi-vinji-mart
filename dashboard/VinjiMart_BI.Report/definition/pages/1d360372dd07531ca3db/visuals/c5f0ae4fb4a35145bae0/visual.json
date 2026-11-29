@@ -4,10 +4,10 @@
   "position": {
     "x": 16,
     "y": 164,
-    "z": 5,
+    "z": 7,
     "height": 306,
     "width": 618,
-    "tabOrder": 5
+    "tabOrder": 7
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -215,7 +215,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'10 Barang Teratas Berdasarkan Omzet Kumulatif (Perkiraan)'"
+                  "Value": "'10 barang dengan omzet kumulatif terbesar (perkiraan)'"
                 }
               }
             },

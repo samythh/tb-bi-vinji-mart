@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Kriteria Penandaan Persediaan (Sesuai M2 & M3)",
+                    "value": "Stok menurut sistem belum sama dengan stok fisik",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9.5pt",
@@ -32,10 +32,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "Dead Stock: stok terjual = 0 & umur ≥ 90 hari | Stok Kritis: 20% barang terlaris (kuantil 0,8) & stok sisa ≤ 2",
+                    "value": "Barang masuk belum dicatat, jadi angka ini indikasi awal sampai stok opname. DOI untuk seluruh toko.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "8.5pt",
+                      "fontSize": "8pt",
                       "color": "#475569"
                     }
                   }

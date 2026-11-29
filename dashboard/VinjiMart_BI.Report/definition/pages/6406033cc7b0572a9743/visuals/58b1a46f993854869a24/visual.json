@@ -5,7 +5,7 @@
     "x": 858,
     "y": 128,
     "z": 6,
-    "height": 198,
+    "height": 170,
     "width": 406,
     "tabOrder": 6
   },
@@ -28,7 +28,7 @@
               },
               "queryRef": "_Measures.Stok Gudang Negatif",
               "nativeQueryRef": "Stok Gudang Negatif",
-              "displayName": "Jumlah Barang Stok Gudang Negatif"
+              "displayName": "Barang dengan Stok Gudang Negatif"
             }
           ]
         }
@@ -52,7 +52,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "36D"
+                  "Value": "34D"
                 }
               }
             },

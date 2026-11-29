@@ -72,11 +72,11 @@ table fact_penjualan_nota
 	column kelompok_nilai_nota =
 			SWITCH(
 			    TRUE(),
-			    fact_penjualan_nota[total] <= 5000, "<= Rp 5.000",
-			    fact_penjualan_nota[total] <= 10000, "Rp 5.001-10.000",
-			    fact_penjualan_nota[total] <= 25000, "Rp 10.001-25.000",
-			    fact_penjualan_nota[total] <= 50000, "Rp 25.001-50.000",
-			    "> Rp 50.000"
+			    fact_penjualan_nota[total] <= 5000, "≤ 5 rb",
+			    fact_penjualan_nota[total] <= 10000, "5 sd 10 rb",
+			    fact_penjualan_nota[total] <= 25000, "10 sd 25 rb",
+			    fact_penjualan_nota[total] <= 50000, "25 sd 50 rb",
+			    "> 50 rb"
 			)
 		dataType: string
 		lineageTag: e75f9a7c-9de2-5d61-9c32-ea6f80d533a8

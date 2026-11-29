@@ -66,24 +66,6 @@
               "nativeQueryRef": "Batas Maks Gauge"
             }
           ]
-        },
-        "TargetValue": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Target Kelengkapan"
-                }
-              },
-              "queryRef": "_Measures.Target Kelengkapan",
-              "nativeQueryRef": "Target Kelengkapan"
-            }
-          ]
         }
       }
     },
@@ -177,7 +159,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Gauge Kelengkapan Kategori Barang (Target 95%)'"
+                  "Value": "'Kelengkapan kategori barang (target 100%)'"
                 }
               }
             },

@@ -4,10 +4,10 @@
   "position": {
     "x": 646,
     "y": 480,
-    "z": 15,
+    "z": 18,
     "height": 226,
     "width": 618,
-    "tabOrder": 15
+    "tabOrder": 18
   },
   "visual": {
     "visualType": "clusteredColumnChart",
@@ -42,12 +42,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Nota per Hari"
+                  "Property": "Nota per Hari Bulan Aktif"
                 }
               },
-              "queryRef": "_Measures.Nota per Hari",
-              "nativeQueryRef": "Nota per Hari",
-              "displayName": "Rata-Rata Nota/Hari"
+              "queryRef": "_Measures.Nota per Hari Bulan Aktif",
+              "nativeQueryRef": "Nota per Hari Bulan Aktif",
+              "displayName": "Rata-rata Nota per Hari"
             }
           ]
         }
@@ -175,7 +175,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Rata-Rata Jumlah Nota per Minggu Ke- dalam Bulan'"
+                  "Value": "'Rata-rata nota per hari menurut minggu ke- dalam bulan (bulan aktif)'"
                 }
               }
             },

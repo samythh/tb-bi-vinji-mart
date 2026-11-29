@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "VINJI MART — PERSEDIAAN & RISIKO STOK",
+                    "value": "Vinji Mart | Persediaan dan Risiko Stok",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "15pt",
@@ -32,7 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Pemantauan Nilai Aset Persediaan, Days of Inventory (DOI), Dead Stock (≥ 90 Hari), dan Stok Kritis",
+                    "value": "Nilai persediaan, Days of Inventory, dead stock, dan porsi modal per kategori",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8.5pt",

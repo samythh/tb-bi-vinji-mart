@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "3118e2e81cf559249fd1",
   "position": {
-    "x": 416,
-    "y": 126,
+    "x": 376,
+    "y": 124,
     "z": 7,
-    "height": 96,
-    "width": 152,
+    "height": 80,
+    "width": 170,
     "tabOrder": 7
   },
   "visual": {
@@ -23,11 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Margin %"
+                  "Property": "Margin Bulan Aktif"
                 }
               },
-              "queryRef": "_Measures.Margin %",
-              "nativeQueryRef": "Margin %",
+              "queryRef": "_Measures.Margin Bulan Aktif",
+              "nativeQueryRef": "Margin Bulan Aktif",
               "displayName": "Margin Kotor"
             }
           ]
@@ -52,7 +52,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "20D"
+                  "Value": "16D"
                 }
               }
             },
