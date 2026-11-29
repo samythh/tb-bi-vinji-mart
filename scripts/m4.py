@@ -178,6 +178,7 @@ set_cover(
     lembar="A-4",
 )
 B = Builder(d)
+B.sorot_placeholder = False   # kurung siku di M4 adalah sintaks DAX, bukan placeholder
 # urutan sama dengan sampul Milestone 3 final
 TIM = [("Sheva Ramadhan", "2411523020", "Ketua"), ("Mikail Samyth Habibillah", "2411523016", "Anggota"),
        ("Luthfi Harisna Mufti", "2411523019", "Anggota"), ("Muhammad Shiddiq Maihendra", "2411523035", "Anggota")]

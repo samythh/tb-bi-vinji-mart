@@ -25,6 +25,8 @@ def pct(x, d=1):
 class Builder:
     def __init__(self, doc):
         self.doc = doc
+        # [teks] disorot kuning sebagai placeholder; matikan untuk dokumen yang memuat sintaks DAX seperti [Total Omzet]
+        self.sorot_placeholder = True
         body = doc.element.body
         kids = list(body.iterchildren())
         # keep cover + TOC + first empty Heading2 (index 0..15)
@@ -64,7 +66,7 @@ class Builder:
             elif len(tk) > 2 and tk.startswith('*') and tk.endswith('*'):
                 tk = tk[1:-1]; it = True
             elif tk.startswith('[') and tk.endswith(']'):
-                hl = True
+                hl = self.sorot_placeholder
             r = OxmlElement('w:r')
             rpr = OxmlElement('w:rPr')
             if b:
